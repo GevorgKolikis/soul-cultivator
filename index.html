@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Soul Cultivator</title>
+<meta name="claude:search" content="Soul Cultivator: a portrait mobile idle action RPG in Turkish, English and Armenian. Drag anywhere low on the screen to move a cultivator, who cuts nearby monsters automatically, devours their souls, climbs ten cultivation realms and unlocks eight regions by beating bosses. Dark jade and ink look with hand-drawn canvas sprites. Similar to hunt-and-devour idle RPGs and xianxia games.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&family=Philosopher:wght@700&family=Noto+Sans+Armenian:wght@600;800;900&family=Noto+Serif+Armenian:wght@700&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#081412;--pan:#10292400;--p1:#133029;--p2:#0d231e;--p3:#1b4238;--line:#2f6153;--tx:#edf5ec;--mu:#a3c2b5;--jade:#74e3bb;--cin:#d9432e;--soul:#9df5ea}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--ink);color:var(--tx);font:600 16px/1.4 "Nunito","Noto Sans Armenian",system-ui,sans-serif;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+h1,h2,h3{font-family:Philosopher,"Noto Serif Armenian",Georgia,serif;margin:0;line-height:1.1}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,textarea:focus-visible{outline:2px solid var(--jade);outline-offset:2px}
+#g{position:absolute;inset:0;margin:auto;overflow:hidden;background:#0b1a17;box-shadow:0 0 0 1px #000,0 0 80px #000}
+#c{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="g">
+<canvas id="c" aria-label="Oyun alanı"></canvas>
+
+<style>
+#hud{position:absolute;inset:0;pointer-events:none;background:linear-gradient(#04100dd0,#04100d90 90px,#04100d00 165px)}
+#hud button{pointer-events:auto}
+#top{position:absolute;left:10px;right:10px;top:10px;display:grid;grid-template-columns:58px minmax(0,1fr) 44px;gap:8px;align-items:start}
+#seal{width:58px;height:58px;border-radius:14px;background:var(--cin);color:#fff3e2;font:700 32px/58px serif;text-align:center;position:relative;box-shadow:inset 0 0 0 2px #fff3e255,0 3px 0 #7d1f13}
+#seal b{position:absolute;right:-5px;bottom:-5px;background:#0b1a17;color:var(--tx);border-radius:9px;font:800 14px/20px "Nunito","Noto Sans Armenian",system-ui,sans-serif;min-width:20px;padding:0 5px;box-shadow:0 0 0 2px var(--cin)}
+.bar{position:relative;height:21px;border-radius:7px;background:#06100ed0;overflow:hidden;box-shadow:0 0 0 1.5px #000a}
+.bar i{position:absolute;inset:0;transform-origin:0 50%;background:linear-gradient(#f0644c,#b62a1b)}
+.bar span{position:absolute;inset:0;text-align:center;font:800 14px/21px "Nunito","Noto Sans Armenian",system-ui,sans-serif;text-shadow:0 1px 2px #000,0 0 3px #000}
+.bar.q{height:17px;margin-top:4px}.bar.q i{background:linear-gradient(#58b8f0,#2467b8)}.bar.q span{font-size:13px;line-height:17px}
+.bar.s{height:7px;margin-top:4px}.bar.s i{background:var(--soul)}
+#gear{width:44px;height:44px;border-radius:12px;background:#0b1f1be0;display:grid;place-items:center;box-shadow:inset 0 0 0 1.5px var(--line)}
+svg.i{width:26px;height:26px;display:block;fill:currentColor}
+#res{position:absolute;top:76px;left:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-weight:800;font-size:15px}
+#res span{display:flex;align-items:center;gap:4px;background:#06100ec4;border-radius:9px;padding:2px 8px 2px 5px}
+#res svg.i{width:18px;height:18px}
+#stage{position:absolute;top:108px;left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap;text-shadow:0 1px 3px #000,0 0 6px #000}
+#stage b{font:700 17px/1.1 Philosopher,"Noto Serif Armenian",serif;display:block}#stage small{font-size:14px;font-weight:700;color:#dff3e4}
+#fxs{position:absolute;top:152px;left:70px;right:70px;display:flex;flex-wrap:wrap;justify-content:center;gap:4px;white-space:nowrap;font-weight:800;font-size:13px}
+#fxs span{padding:1px 8px;border-radius:8px;background:#06100ed0}
+#boss{position:absolute;top:108px;left:50px;right:50px;text-align:center;font-weight:800;font-size:15px;text-shadow:0 1px 3px #000}
+#boss .bar{height:13px;margin-top:2px}
+.col{position:absolute;top:53%;transform:translateY(-50%);display:grid;gap:9px}
+#menu{right:8px}#sk{left:8px}
+.col button{width:58px;height:54px;border-radius:15px;background:#0f2a24e6;box-shadow:inset 0 0 0 1.5px var(--line),0 3px 0 #04100d;position:relative;display:grid;place-items:center;align-content:center;font-weight:800;font-size:13px;line-height:1}
+.col button:active{transform:translateY(2px)}
+.col svg.i{width:27px;height:27px}
+#menu button.on{background:#2b7a62;box-shadow:inset 0 0 0 1.5px var(--jade),0 3px 0 #04100d}
+.dot::after{content:"";position:absolute;top:-3px;right:-3px;width:14px;height:14px;border-radius:50%;background:var(--cin);box-shadow:0 0 0 2px #0b1a17}
+#sk button{border-radius:50%;width:50px;height:50px;overflow:hidden}
+#sk button i{position:absolute;inset:0;background:#030b09c9;transform-origin:50% 100%}
+#sk button b{position:absolute;inset:0;font:800 18px/50px "Nunito","Noto Sans Armenian",system-ui,sans-serif;text-align:center;text-shadow:0 0 4px #000}
+#sk button.low{filter:saturate(.25) brightness(.7)}
+#feed,#toast{pointer-events:none;position:absolute;left:0;right:0;bottom:26px;display:grid;justify-items:center;gap:4px}
+#feed div,#toast div{box-shadow:0 0 0 1.5px var(--line);background:#06100edb;border-radius:10px;padding:4px 12px;font-weight:700;font-size:15px;animation:up .25s}
+@keyframes up{from{transform:translateY(12px);opacity:0}}
+#ban{position:absolute;left:0;right:0;top:61%;text-align:center;padding:12px 68px;background:linear-gradient(90deg,#0000,#05110ee6 22% 78%,#0000);animation:up .3s}
+#ban h2{font-size:27px}#ban p{margin:4px 0 0;font-weight:700;color:#d8ece0}
+</style>
+<div id="hud" hidden>
+  <div id="top">
+    <button id="seal" data-p="realm" aria-label="Âlem"><span id="sealc"></span><b id="seall"></b></button>
+    <div>
+      <div class="bar"><i id="hpi"></i><span id="hpt"></span></div>
+      <div class="bar q"><i id="qii"></i><span id="qit"></span></div>
+      <div class="bar s"><i id="soi"></i></div>
+    </div>
+    <button id="gear" data-p="set" aria-label="Ayarlar"></button>
+  </div>
+  <div id="res"></div>
+  <div id="stage"><b></b><small></small></div>
+  <div id="fxs"></div>
+  <div id="boss" hidden><span></span><div class="bar"><i></i></div></div>
+  <div id="sk" class="col"></div>
+  <div id="menu" class="col"></div>
+  <div id="feed" aria-live="polite"></div>
+  <div id="ban" hidden></div>
+</div>
+
+<style>
+#sheet{position:absolute;inset:0;background:#030b09b8;display:grid;grid-template-rows:minmax(0,1fr);align-items:end}
+#sheet>div{background:var(--p2);height:min(86%,760px);border-radius:20px 20px 0 0;display:grid;grid-template-rows:auto auto minmax(0,1fr);box-shadow:inset 0 2px 0 var(--line);animation:up .2s}
+#sh{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 8px}
+#sh h2{font-size:25px}#sh button{width:44px;height:44px;border-radius:12px;background:var(--p1);display:grid;place-items:center}
+#tabs{display:flex;gap:6px;padding:0 16px 10px}
+#tabs button{flex:1;height:44px;border-radius:11px;background:var(--p1);font-weight:800;color:var(--mu)}
+#tabs button.on{background:var(--p3);color:var(--tx);box-shadow:inset 0 0 0 1.5px var(--jade)}
+#sb{overflow-y:auto;padding:4px 16px 26px;overscroll-behavior:contain;touch-action:pan-y}
+#sb h3{font-size:19px;margin:20px 0 8px}#sb p{margin:6px 0}.mu{color:var(--mu)}
+.btn{display:block;width:100%;min-height:48px;border-radius:13px;background:#2b7a62;font-weight:800;font-size:17px;padding:8px 14px;box-shadow:0 3px 0 #0f3d30}
+.btn:active{transform:translateY(2px)}.btn.r{background:var(--cin);box-shadow:0 3px 0 #7d1f13}.btn.g{background:var(--p3);box-shadow:none}
+.btn:disabled{background:#1a302a;color:#7e998e;box-shadow:none;cursor:default}
+.row{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:11px;align-items:center;padding:11px 0;border-top:1px solid #21473c}
+.row>.ico{width:46px;height:46px;border-radius:12px;background:var(--p3);display:grid;place-items:center}
+.row b{font-size:17px;line-height:1.15;display:block}.row small{font-size:14px;color:var(--mu);display:block;line-height:1.3}
+.row .btn{min-width:92px;width:auto;font-size:15px;min-height:44px;padding:5px 10px;line-height:1.15}
+.row .btn svg.i{width:16px;height:16px;display:inline;vertical-align:-3px}
+#orb{position:relative;height:236px}#orb svg{width:100%;height:100%;display:block}
+.stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0}
+.stat div{background:var(--p1);border-radius:11px;padding:7px 10px;font-size:14px;color:var(--mu);line-height:1.2}.stat b{display:block;color:var(--tx);font-size:18px}
+.gr{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.it{aspect-ratio:1;border-radius:12px;background:var(--p1);position:relative;display:grid;place-items:center;box-shadow:inset 0 0 0 2px var(--q,#24483e);color:var(--q,#3d6a5c)}
+.it svg.i{width:58%;height:58%}.it em{position:absolute;right:5px;bottom:2px;font:800 13px/1.2 "Nunito","Noto Sans Armenian",system-ui,sans-serif;color:var(--tx)}
+.it u{position:absolute;left:5px;top:2px;font:800 14px/1.2 "Nunito","Noto Sans Armenian",system-ui,sans-serif;color:var(--jade);text-decoration:none}
+.it.sel{background:var(--p3);outline:2px solid var(--tx)}
+.eq{grid-template-columns:repeat(6,minmax(0,1fr))}
+.det{background:var(--p1);border-radius:14px;padding:13px 14px;margin:12px 0;box-shadow:inset 0 0 0 1.5px var(--q,var(--line))}
+.det h3{margin:0 0 2px!important;color:var(--q)}.det .bt{display:grid;grid-template-columns:repeat(auto-fit,minmax(98px,1fr));gap:7px;margin-top:10px}.det .btn{padding:5px 4px;font-size:15px;min-height:44px;line-height:1.15}
+.reg{border-radius:14px;padding:13px 14px;margin-bottom:10px;background:var(--rc);position:relative;overflow:hidden}
+.reg h3{margin:0!important}.reg small{font-size:14px;opacity:.92;display:block}.reg.lock{filter:saturate(.25) brightness(.62)}
+.sts{display:flex;gap:7px;margin-top:9px}.sts button{flex:1;height:44px;border-radius:10px;background:#0006;font-weight:800}.sts button.on{background:#fff;color:#10231e}.sts button:disabled{opacity:.45;cursor:default}
+.sw{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:50px;border-top:1px solid #21473c;font-weight:700;text-align:left}
+.sw i{width:50px;height:28px;border-radius:14px;background:#274a40;position:relative;flex:none}.sw i::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#dfeee6;transition:left .15s}
+.sw.on i{background:#35a07f}.sw.on i::after{left:25px}
+textarea{width:100%;height:74px;border-radius:11px;border:1.5px solid var(--line);background:var(--p1);color:var(--tx);font:16px/1.3 monospace;padding:9px;user-select:text;-webkit-user-select:text}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{text-align:right;padding:5px 2px;border-top:1px solid #21473c}td:first-child,th:first-child{text-align:left}th{color:var(--mu);font-weight:700;border:0}@media(max-width:380px){table{font-size:13px}}
+</style>
+<div id="sheet" hidden><div role="dialog" aria-modal="true"><div id="sh"><h2></h2><button id="x" aria-label="Kapat"></button></div><div id="tabs"></div><div id="sb"></div></div></div>
+<div id="toast" aria-live="polite"></div>
+
+<style>
+#title{position:absolute;inset:0;display:grid;grid-template-rows:1fr auto;padding:9vh 24px 7vh;text-align:center;background:linear-gradient(#04100df2,#04100dc0 26%,#04100d00 42% 66%,#04100df0 82%)}
+#title h1{font-size:clamp(44px,13vw,60px);text-shadow:0 3px 0 #04100d,0 0 30px #04100d}
+#title p{margin:10px auto;font-size:18px;font-weight:700;max-width:19em;text-shadow:0 1px 6px #000}
+#title .btn{max-width:300px;margin:0 auto;font-size:21px;min-height:58px}
+#modal{position:absolute;inset:0;background:#030b09c9;display:grid;place-items:center;padding:24px;text-align:center}
+#modal>div{background:var(--p2);border-radius:18px;padding:22px 20px;box-shadow:inset 0 0 0 1.5px var(--line);width:100%;max-width:340px}
+#modal h2{font-size:26px;margin-bottom:8px}#modal p{margin:6px 0 16px}#modal .btn+.btn{margin-top:9px}
+.lg{display:flex;gap:7px;max-width:340px;margin:16px auto 0}.lg button{flex:1;height:44px;border-radius:11px;background:#0f2a24e6;box-shadow:inset 0 0 0 1.5px var(--line);font-weight:800;font-size:15px}.lg button.on{background:var(--tx);color:#10231e;box-shadow:none}
+</style>
+<div id="title"><div><h1>Soul<br>Cultivator</h1><p id="tsub">Canavarların ruhunu yut, âlemini yükselt, ölümsüzlüğe yürü.</p></div><div><button class="btn r" id="go">Yola çık</button><p class="mu" id="tinfo" style="font-size:15px">Sürükleyerek yürü. Kılıç kendisi vurur.</p><div class="lg" id="tlang"></div></div></div>
+<div id="modal" hidden><div></div></div>
+</div>
+
+<script>
+{
+'use strict';
+/* ============ LANGUAGES ============
+   Turkish text is the key. Each entry is [English, Armenian]; 0 means "same as the key". */
+const DICT={
+/* title + menus */
+'Canavarların ruhunu yut, âlemini yükselt, ölümsüzlüğe yürü.':['Devour monster souls, raise your realm, walk the path to immortality.','Կլանիր հրեշների հոգիները, բարձրացիր և քայլիր դեպի անմահություն։'],
+'Yola çık':['Begin','Սկսել'],'Devam et':['Continue','Շարունակել'],'Sürükleyerek yürü. Kılıç kendisi vurur.':['Drag to move. Your sword strikes on its own.','Քաշիր մատդ՝ քայլելու համար։ Սուրն ինքն է հարվածում։'],
+'{0}, {1}. kat':['{0}, layer {1}','{0}, {1}-ին փուլ'],'Âlem':['Realm','Ուղի'],'Çanta':['Bag','Պարկ'],'Mağaza':['Shop','Խանութ'],'Dünya':['World','Աշխարհ'],'Oto':['Auto','Ավտո'],'Ayarlar':['Settings','Կարգավորումներ'],'Kapat':['Close','Փակել'],'Oyun alanı':['Game area','Խաղադաշտ'],'Dil':['Language','Լեզու'],
+'Eğitim':['Training','Մարզում'],'Teknikler':['Techniques','Հնարքներ'],'Bölgeler':['Regions','Շրջաններ'],'Düşme şansı':['Drop rates','Ավարի շանս'],
+/* realms */
+'Qi':[0,'Ցի'],'Qi Condensation':[0,'Ցիի խտացում'],'Foundation Establishment':[0,'Հիմքի կառուցում'],'Core Formation':[0,'Միջուկի ձևավորում'],'Nascent Soul':[0,'Նորածին հոգի'],'Soul Transformation':[0,'Հոգու փոխակերպում'],'Void Refinement':[0,'Դատարկության զտում'],'Body Integration':[0,'Մարմնի միաձուլում'],'Mahayana':[0,'Մահայանա'],'Tribulation Transcendence':[0,'Փորձության հաղթահարում'],'Immortal':[0,'Անմահ'],
+/* rarity + items */
+'Common':[0,'Սովորական'],'Uncommon':[0,'Ոչ սովորական'],'Rare':[0,'Հազվագյուտ'],'Epic':[0,'Էպիկական'],'Legendary':[0,'Լեգենդար'],'Mythical':[0,'Առասպելական'],
+'Kılıcı':['Sword','սուր'],'Cübbesi':['Robe','պատմուճան'],'Yüzüğü':['Ring','մատանի'],'Tılsımı':['Talisman','թալիսման'],
+'Orman':['Forest','Անտառի'],'Harabe':['Ruin','Ավերակների'],'Kırağı':['Frost','Եղյամի'],'İblis':['Demon','Դևի'],'Bataklık':['Swamp','Ճահճի'],'Ejder':['Dragon','Վիշապի'],'Uçurum':['Abyss','Անդունդի'],'Gök':['Heaven','Երկնքի'],
+/* regions */
+'Forgotten Forest':[0,'Մոռացված անտառ'],'Ancient Ruins':[0,'Հնագույն ավերակներ'],'Frozen Wasteland':[0,'Սառցե անապատ'],'Demon Valley':[0,'Դևերի հովիտ'],'Cursed Swamp':[0,'Անիծված ճահիճ'],'Dragon Mountains':[0,'Վիշապի լեռներ'],'Abyss Realm':[0,'Անդունդի աշխարհ'],'Celestial World':[0,'Երկնային աշխարհ'],
+'Karanlık orman. Zehirli ve hızlı yaratıklar.':['A dark forest of venomous, fast creatures.','Մութ անտառ՝ թունավոր և արագ արարածներով։'],
+'Antik harabeler. Zırhı ruh yeteneği deler.':['Old ruins. Soul skills pierce armor.','Հին ավերակներ։ Հոգու հնարքները ծակում են զրահը։'],
+'Buz diyarı. Vuruşlar yavaşlatır, buz kaydırır.':['A land of ice. Hits and ice patches slow you.','Սառույցի երկիր։ Հարվածներն ու սառույցը դանդաղեցնում են։'],
+'Şeytan vadisi. Yüksek hasar ve lanet.':['A valley of demons. Heavy damage and curses.','Դևերի հովիտ։ Մեծ վնաս և անեծքներ։'],
+'Lanetli bataklık. Zehir havuzları sürekli yakar.':['A cursed swamp. Poison pools burn without end.','Անիծված ճահիճ։ Թույնի լճակներն անընդհատ վնասում են։'],
+'Ejderha dağları. Uçan yaratıklar ve ateş.':['Dragon peaks. Flying creatures and fire.','Վիշապների լեռներ։ Թռչող արարածներ և կրակ։'],
+'Uçurum diyarı. Ruh emenler Qi çalar.':['The abyss. Soul drinkers steal your Qi.','Անդունդ։ Հոգեծուծները գողանում են ցիդ։'],
+'Göksel dünya. Gökten ışık yağar.':['The heavens. Light rains from the sky.','Երկինք։ Վերևից լույս է թափվում։'],
+/* enemies */
+'Zehirli Mantar':['Venom Mushroom','Թունավոր սունկ'],'Gölge Kurdu':['Shadow Wolf','Ստվերային գայլ'],'Zehir Örümceği':['Venom Spider','Թունավոր սարդ'],'Kara Diş Alfa':['Blackfang Alpha','Սևաժանիք առաջնորդ'],'Bin Gözlü Örümcek':['Thousand-Eyed Spider','Հազարաչյա սարդ'],'Kök Muhafızı':['Root Guardian','Արմատների պահապան'],'Kadim Ağaç İblisi':['Ancient Tree Demon','Հինավուրց ծառադև'],'Ay Ruhu Tilkisi':['Moon Spirit Fox','Լուսնային աղվես'],
+'Zırhlı İskelet':['Armored Skeleton','Զրահապատ կմախք'],'Taş Bekçi':['Stone Sentinel','Քարե պահակ'],'Lanetli Okçu':['Cursed Archer','Անիծված նետաձիգ'],'Mezar Şövalyesi':['Tomb Knight','Դամբարանի ասպետ'],'Obsidyen Golem':['Obsidian Golem','Օբսիդիանե գոլեմ'],'Hazine Bekçisi':['Treasure Keeper','Գանձապահ'],'Unutulmuş İmparator':['Forgotten Emperor','Մոռացված կայսր'],'Altın Heykel':['Golden Statue','Ոսկե արձան'],
+'Buz Kurdu':['Ice Wolf','Սառցե գայլ'],'Kar Hayaleti':['Snow Wraith','Ձյան ուրվական'],'Buz Golemi':['Ice Golem','Սառցե գոլեմ'],'Kırağı Cadısı':['Frost Witch','Եղյամի կախարդ'],'Donmuş Dev':['Frozen Giant','Սառած հսկա'],'Buzul Muhafızı':['Glacier Guardian','Սառցադաշտի պահապան'],'Buz Kraliçesi':['Ice Queen','Սառցե թագուհի'],'Kutup Ankası':['Polar Phoenix','Բևեռային փյունիկ'],
+'Kan İblisi':['Blood Demon','Արյան դև'],'Cehennem Tazısı':['Hellhound','Դժոխային շուն'],'Lanet Rahibi':['Curse Priest','Անեծքի քուրմ'],'Kemik Kıran':['Bonebreaker','Ոսկորջարդ'],'Alev Celladı':['Flame Executioner','Բոցե դահիճ'],'Lanetli Kasa Muhafızı':['Cursed Vault Guardian','Անիծված գանձարանի պահապան'],'İblis Lordu':['Demon Lord','Դևերի տիրակալ'],'Kızıl Kabus':['Crimson Nightmare','Կարմիր մղձավանջ'],
+'Bataklık Yılanı':['Swamp Serpent','Ճահճի օձ'],'Çürük Balçık':['Rotting Slime','Փտած լորձ'],'Veba Sineği':['Plague Fly','Ժանտախտի ճանճ'],'Veba Taşıyıcı':['Plague Bearer','Ժանտախտ տարածող'],'Bataklık Anası':['Swamp Matriarch','Ճահճի մայր'],'Çamur Devi':['Mud Giant','Ցեխե հսկա'],'Dokuz Başlı Hidra':['Nine-Headed Hydra','Իննագլուխ հիդրա'],'Yeşim Kurbağa Ruhu':['Jade Frog Spirit','Նեֆրիտե գորտի ոգի'],
+'Ateş Drakesi':['Fire Drake','Հրե վիշապիկ'],'Lav Kertenkelesi':['Lava Lizard','Լավայի մողես'],'Kor Golem':['Ember Golem','Շիկացած գոլեմ'],'Fırtına Drakesi':['Storm Drake','Փոթորկի վիշապիկ'],'Kara Wyvern':['Black Wyvern','Սև վիվերն'],'Hazine Ejderi':['Treasure Dragon','Գանձերի վիշապ'],'Kızıl Ejder İmparatoru':['Crimson Dragon Emperor','Կարմիր վիշապ-կայսր'],'Altın Ejder Ruhu':['Golden Dragon Spirit','Ոսկե վիշապի ոգի'],
+'Ruh Emen':['Soul Drinker','Հոգեծուծ'],'Uçurum Gözü':['Abyss Eye','Անդունդի աչք'],'Gölge Yutucu':['Shadow Devourer','Ստվերակուլ'],'Hiçlik Şövalyesi':['Void Knight','Դատարկության ասպետ'],'Bin Kollu Karanlık':['Thousand-Armed Darkness','Հազարաձեռն խավար'],'Yıldız Mezarı Bekçisi':['Star Tomb Keeper','Աստղային դամբարանի պահակ'],'Uçurum Hükümdarı':['Abyss Sovereign','Անդունդի տիրակալ'],'Boşluk Kelebeği':['Void Butterfly','Դատարկության թիթեռ'],
+'Göksel Muhafız':['Celestial Guard','Երկնային պահապան'],'Işık Ankası':['Light Phoenix','Լույսի փյունիկ'],'Yıldız Aslanı':['Star Lion','Աստղային առյուծ'],'Yargı Meleği':['Angel of Judgment','Դատաստանի հրեշտակ'],'Güneş Aslanı':['Sun Lion','Արևի առյուծ'],'Cennet Hazinedarı':["Heaven's Treasurer",'Երկնքի գանձապահ'],'Göksel General':['Celestial General','Երկնային զորավար'],'Göksel Dao':['Celestial Dao','Երկնային Դաո'],'İlk Işık':['First Light','Առաջին լույս'],
+/* enemy classes */
+'Elite':[0,'Էլիտար'],'Mini boss':[0,'Մինի բոս'],'Hazine muhafızı':['Treasure guardian','Գանձի պահապան'],"Bölge boss'u":['Region boss','Շրջանի բոս'],'Boss':[0,'Բոս'],'Muhafız':['Guardian','Պահապան'],'Normal':[0,'Հասարակ'],'Kapı':['Gate','Դարպաս'],'Kapalı':['Closed','Փակ է'],'Sv.{0}':['Lv.{0}','Մկ.{0}'],'Seviye {0}':['Level {0}','Մակարդակ {0}'],
+/* artifacts */
+'Ruh Kandili':['Soul Lantern','Հոգու լապտեր'],'Her öldürüş canın %2 kadarını doldurur':['Each kill restores 2% of your health','Ամեն սպանություն վերականգնում է կյանքիդ 2%-ը'],'Yıldırım Boncuğu':['Lightning Bead','Կայծակի հուլունք'],'Vuruşların %12 ihtimalle yıldırım çaktırır':['Your hits have a 12% chance to call lightning','Հարվածներդ 12% հավանականությամբ կայծակ են կանչում'],'Buz Yeşimi':['Ice Jade','Սառցե նեֆրիտ'],'Vuruşların düşmanı yavaşlatır':['Your hits slow enemies','Հարվածներդ դանդաղեցնում են թշնամիներին'],'Anka Tüyü':['Phoenix Feather','Փյունիկի փետուր'],'Ölünce bir kez dirilirsin (90 sn bekleme)':['Revives you when you die (90 s cooldown)','Մեռնելիս վերակենդանացնում է (90 վրկ սպասում)'],'Boşluk Aynası':['Void Mirror','Դատարկության հայելի'],'Saldırılardan %18 ihtimalle kaçarsın':['18% chance to dodge attacks','Հարձակումներից խուսափելու 18% հավանականություն'],'Aç Kazan':['Hungry Cauldron','Սոված կաթսա'],'Soul Energy kazancı +%30':['+30% Soul Energy gained','Հոգու էներգիայի ստացում +30%'],'Ejder İncisi':['Dragon Pearl','Վիշապի մարգարիտ'],'Kritik hasarı +%60':['+60% critical damage','Կրիտիկական վնաս +60%'],'Zaman Kumu':['Sands of Time','Ժամանակի ավազ'],'Yetenek bekleme süresi -%25':['-25% skill cooldown','Հնարքների սպասման ժամանակ -25%'],
+/* skills */
+'Ruh Kesiği':['Soul Slash','Հոգու հատում'],'Önündeki her şeyi delen ruh dalgası':['A soul wave that pierces everything ahead','Հոգու ալիք, որը ծակում է առջևի ամեն ինչ'],'Kılıç Halkası':['Sword Ring','Սրերի օղակ'],'Çevrende dönen dört ruh kılıcı':['Four soul swords circle around you','Չորս հոգե սուր պտտվում են շուրջդ'],'Göksel Yıldırım':['Heavenly Lightning','Երկնային կայծակ'],'En yakın beş düşmana yıldırım':['Lightning on the five nearest enemies','Կայծակ՝ մոտակա հինգ թշնամու վրա'],'Ruh Girdabı':['Soul Vortex','Հոգու հորձանուտ'],'Düşmanları çeker, ruhlarını emip can verir':['Pulls enemies in and drains them to heal you','Ձգում է թշնամիներին, ծծում հոգիները և բուժում քեզ'],'Yeşim Kalkan':['Jade Shield','Նեֆրիտե վահան'],'Hasar emer, bitince patlar':['Absorbs damage, then explodes','Կլանում է վնասը, հետո պայթում'],'On Bin Kılıç':['Ten Thousand Swords','Տասը հազար սուր'],'Gökten kılıç yağdırır':['Rains swords from the sky','Երկնքից սրեր է թափում'],
+/* training + affixes */
+'Qi Absorption':[0,'Ցիի կլանում'],'Soul Energy +%6 ve toplama alanı':['+6% Soul Energy and pickup range','Հոգու էներգիա +6% և հավաքելու շառավիղ'],'Meditation':[0,'Մեդիտացիա'],'Meditasyon ve çevrimdışı kazanç +%15':['+15% meditation and offline gains','Մեդիտացիա և օֆլայն եկամուտ +15%'],'Body Cultivation':[0,'Մարմնի կոփում'],'Can ve savunma +%5':['+5% health and defense','Կյանք և զրահ +5%'],'Soul Cultivation':[0,'Հոգու կոփում'],'Ruh hasarı +%6':['+6% soul damage','Հոգու վնաս +6%'],
+'Ruh hasarı':['Soul damage','Հոգու վնաս'],'Kritik şansı':['Critical chance','Կրիտիկի շանս'],'Kritik hasarı':['Critical damage','Կրիտիկական վնաս'],'Can çalma':['Life steal','Կյանքի կլանում'],'Hareket hızı':['Move speed','Քայլքի արագություն'],'Soul Energy':[0,'Հոգու էներգիա'],'Saldırı hızı':['Attack speed','Հարվածի արագություն'],'Saldırı':['Attack','Հարված'],'Can':['Health','Կյանք'],'Savunma':['Defense','Զրահ'],'Kritik':['Critical','Կրիտիկ'],'Güç':['Power','Ուժ'],
+/* objectives + banners */
+'Son kapı aşıldı':['Final gate cleared','Վերջին դարպասն անցած է'],'Kapı açık':['Gate open','Դարպասը բաց է'],'Kapı için canavar yen: {0}/{1}':['Slay monsters for the gate: {0}/{1}','Հաղթիր հրեշներին՝ {0}/{1}'],"Kapı için mini boss'u yen":['Beat the mini boss to open the gate','Հաղթիր մինի բոսին'],"Bölge boss'unu yen":['Beat the region boss','Հաղթիր շրջանի բոսին'],
+'ZIRH KIRILDI':['ARMOR BROKEN','ԶՐԱՀԸ ՋԱՐԴՎԵՑ'],'KAÇTI':['DODGED','ԽՈՒՍԱՓԵՑ'],'Göksel Dao yenildi':['Celestial Dao defeated','Երկնային Դաոն պարտված է'],'Immortal âleminin yolu açık':['The way to Immortal is open','Անմահության ճանապարհը բաց է'],'{0} açıldı':['{0} unlocked','Նոր շրջան՝ {0}'],'Kapı açıldı':['Gate opened','Դարպասը բացվեց'],'Artık {0} âlemine geçebilirsin':['You can now break through to {0}','Այժմ հասանելի է նոր աստիճան՝ {0}'],'Kuzeydeki kapıdan geç':['Go through the gate to the north','Անցիր հյուսիսի դարպասով'],
+'Küllerinden doğdun':['Reborn from your ashes','Վերածնվեցիր մոխիրներից'],'Ruhun dağıldı':['Your soul scattered','Հոգիդ ցրվեց'],'Hiçbir şey kaybetmedin.':['You lost nothing.','Ոչինչ չկորցրիր։'],'Bu boss için âlemini yükselt veya ekipmanını güçlendir.':['Raise your realm or upgrade your gear for this boss.','Այս բոսի համար բարձրացրու աստիճանդ կամ ուժեղացրու հանդերձանքդ։'],'Biraz güçlenip tekrar dene.':['Grow a little stronger and try again.','Մի քիչ ուժեղացիր և նորից փորձիր։'],'Yeniden doğ':['Revive','Վերածնվել'],
+'Qi yetersiz':['Not enough Qi','Ցին բավարար չէ'],'Yakında düşman yok':['No enemies nearby','Մոտակայքում թշնամի չկա'],'Tribulation':[0,'Փորձություն'],'Yıldırımlardan kaç, hayatta kal':['Dodge the lightning and survive','Խուսափիր կայծակներից և ողջ մնա'],'Ölümsüz oldun. Göklerin üstündesin.':['You are immortal. You stand above the heavens.','Դու անմահ ես։ Դու երկնքից վեր ես։'],'Yeni âlem: saldırı, savunma ve can yükseldi':['New realm: attack, defense and health increased','Նոր աստիճան՝ հարվածը, զրահը և կյանքն աճեցին'],'Sınav başarısız':['Trial failed','Փորձությունը ձախողվեց'],"Soul Energy'nin %15'i dağıldı. Tekrar deneyebilirsin.":['You lost 15% of your Soul Energy. You can try again.','Կորցրիր հոգու էներգիայիդ 15%-ը։ Կարող ես նորից փորձել։'],
+'Şifa hapı':['Healing pill','Բուժիչ հաբ'],'+{0} ruh':['+{0} soul','+{0} հոգի'],'+{0} taş':['+{0} stones','+{0} քար'],'+{0} çekirdek':['+{0} cores','+{0} միջուկ'],'{0} zaten sende, taşa dönüştü':['You already have {0}. It became stones','{0} արդեն ունես, վերածվեց քարերի'],'Çanta dolu, {0} satıldı':['Bag full, sold {0}','Պարկը լիքն է, վաճառվեց՝ {0}'],'{0} ekipman düştü':['{0} gear dropped','{0} հանդերձանք'],'{0} kayboldu':['{0} vanished','{0} անհետացավ'],'{0} yeniden belirdi':['{0} has returned','{0} վերադարձավ'],'Legendary belirdi':['Legendary appeared','Հայտնվեց լեգենդար թշնամի'],'{0} 75 saniye sonra kaçacak':['{0} will flee in 75 seconds','{0} կփախչի 75 վայրկյանից'],
+'Hayatta kal: {0}':['Survive: {0}','Ողջ մնա՝ {0}'],'Boş yere dokun ve sürükle':['Touch an empty spot and drag','Հպիր դատարկ տեղի և քաշիր'],'Meditasyon':['Meditation','Մեդիտացիա'],
+'Zehir':['Poison','Թույն'],'Yavaş':['Slowed','Դանդաղ'],'Lanet':['Curse','Անեծք'],'Yanık':['Burn','Այրվածք'],'Öfke {0}':['Fury {0}','Զայրույթ {0}'],'Şans {0}':['Luck {0}','Բախտ {0}'],'{0} (zırhlı)':['{0} (armored)','{0} (զրահով)'],
+/* realm page */
+'Zirvedesin':['You are at the peak','Դու գագաթին ես'],'{0} / {1} Soul Energy':[0,'{0} / {1} հոգու էներգիա'],'{0} yenildi. Yıldırım sınavına girebilirsin.':['{0} defeated. You may face the lightning trial.','{0} պարտված է։ Կարող ես անցնել կայծակի փորձությունը։'],"Âlem atlamak için {0} boss'u {1} yenilmeli.":['To break through, defeat {1}, boss of {0}.','Աստիճանը բարձրացնելու համար հաղթիր բոսին՝ {1} ({0})։'],'Ölümsüzlük tamam':['Immortality complete','Անմահությունը ձեռք է բերված'],'Breakthrough: {0}':[0,'Անցում՝ {0}'],'Cultivate: güç +{0}':['Cultivate: power +{0}','Կատարելագործվել՝ ուժ +{0}'],'{0}/sn':['{0}/s','{0}/վրկ'],
+'Yuttuğun {0} ruh sana kalıcı +{1} saldırı ve +{2} can verdi.':['The {0} souls you devoured gave you a permanent +{1} attack and +{2} health.','Կլանած {0} հոգիները քեզ ընդմիշտ տվել են +{1} հարված և +{2} կյանք։'],'Ölümsüzlük yolu':['The path to immortality','Անմահության ուղին'],'Başlangıç':['Start','Սկիզբ'],'Boss: {0}':[0,'Բոս՝ {0}'],'Aşıldı':['Passed','Անցած'],'Şimdi':['Now','Հիմա'],
+'Eğitimler Spirit Stone ister. Bu âlemde üst sınır {0}. seviye.':['Training costs Spirit Stones. The cap in this realm is level {0}.','Մարզումները պահանջում են հոգու քարեր։ Այս աստիճանի սահմանը՝ {0}-րդ մակարդակ։'],'Sınırda':['At cap','Սահմանին է'],
+'Etrafta düşman yokken durursan karakterin kendiliğinden meditasyona oturur. Can ve Qi hızla dolar, saniyede {0} Soul Energy gelir. Oyun kapalıyken 8 saate kadar bunun üçte biri birikir.':['Stand still with no enemies around and your character starts to meditate. Health and Qi refill fast and you gain {0} Soul Energy per second. While the game is closed, a third of that builds up for up to 8 hours.','Եթե կանգնես, երբ շուրջդ թշնամի չկա, հերոսդ ինքնաբերաբար կսկսի մեդիտացիա։ Կյանքն ու ցին արագ լցվում են, և վայրկյանում ստանում ես {0} հոգու էներգիա։ Երբ խաղը փակ է, մինչև 8 ժամ կուտակվում է դրա մեկ երրորդը։'],
+'Teknikler Monster Core ile öğrenilir ve güçlenir. Hepsi ruh hasarı verir, zırhı deler.':['Learn and upgrade techniques with Monster Cores. They all deal soul damage and pierce armor.','Հնարքները սովորում և ուժեղացնում են հրեշի միջուկներով։ Բոլորը հասցնում են հոգու վնաս և ծակում զրահը։'],'{0} Qi, {1} sn.':['{0} Qi, {1} s.','{0} ցի, {1} վրկ։'],'{0} {1}. katta açılır':['Unlocks at {0}, layer {1}','Բացվում է՝ {0}, փուլ {1}'],'Öğren':['Learn','Սովորել'],'Bedava':['Free','Անվճար'],
+/* bag */
+'kuşanıldı':['equipped','հագած է'],'güç':['power','ուժ'],'Kuşan':['Equip','Հագնել'],'En üst':['Maxed','Առավելագույն'],'Güçlendir':['Upgrade','Ուժեղացնել'],'{0} taş':['{0} stones','{0} քար'],'Sat':['Sell','Վաճառել'],'Çıkar':['Unequip','Հանել'],'Eşyalar {0}/40':['Items {0}/40','Իրեր {0}/40'],'En iyileri kuşan':['Equip best','Հագնել լավագույնները'],'Common ve Uncommon sat':['Sell Common and Uncommon','Վաճառել սովորական և ոչ սովորական'],
+'Henüz eşya yok. Ekipman çok nadir düşer. Her bölgenin 2. aşamasındaki hazine muhafızı kesin ekipman verir.':['No items yet. Gear drops very rarely. The treasure guardian in stage 2 of each region always drops gear.','Դեռ իրեր չկան։ Հանդերձանքը շատ հազվադեպ է ընկնում։ Ամեն շրջանի 2-րդ փուլի գանձի պահապանը միշտ հանդերձանք է տալիս։'],"Artifact'ler":['Artifacts','Արտեֆակտներ'],'takılı':['worn','հագած'],
+/* shop */
+'Şifa hapı x3':['Healing pill x3','Բուժիչ հաբ x3'],'Can %30 altına inince kendiliğinden kullanılır':['Used automatically below 30% health','Ինքն է օգտագործվում, երբ կյանքը 30%-ից ցածր է'],'Ruh hapı':['Soul pill','Հոգու հաբ'],'Monster Core x2':[0,'Հրեշի միջուկ x2'],'Teknikler için':['For techniques','Հնարքների համար'],'Öfke tütsüsü':['Fury incense','Զայրույթի խունկ'],'2 dakika saldırı +%50':['+50% attack for 2 minutes','2 րոպե հարված +50%'],'Şans tılsımı':['Lucky charm','Բախտի հմայիլ'],'5 dakika düşme şansı 3 katı':['Triple drop rates for 5 minutes','5 րոպե եռապատիկ ավարի շանս'],'Sisli sandık':['Misty chest','Մշուշոտ սնդուկ'],'Common ile Epic arası bir ekipman':['One item, Common to Epic','Մեկ իր՝ սովորականից մինչև էպիկական'],'Ejder sandığı':['Dragon chest','Վիշապի սնդուկ'],'En az Rare, Mythical çıkabilir':['Rare or better, can be Mythical','Առնվազն հազվագյուտ, կարող է լինել առասպելական'],
+'Cebinde {0} Spirit Stone var. Taşlar yalnızca oyunda kazanılır.':['You have {0} Spirit Stones. Stones are only earned by playing.','Ունես {0} հոգու քար։ Քարերը վաստակում են միայն խաղալով։'],'+{0} Soul Energy':[0,'+{0} հոգու էներգիա'],'Gezgin tüccar':['Wandering merchant','Շրջիկ վաճառական'],'Tezgâh {0} sonra yenilenir.':['New stock in {0}.','Նոր ապրանք՝ {0} անց։'],'Alındı':['Bought','Գնված է'],
+/* world */
+'Seviye {0}. {1}':['Level {0}. {1}','Մակարդակ {0}։ {1}'],'Kilit: {0} yenilmeli':['Locked: defeat {0}','Փակ է։ Հաղթիր՝ {0}'],'{0} (yenildi)':['{0} (defeated)','{0} (պարտված)'],
+"2. aşamada hazine muhafızı, 3. aşamada mini boss, son aşamada bölge boss'u bekler.":['Stage 2 has a treasure guardian, stage 3 a mini boss, and the last stage the region boss.','2-րդ փուլում գանձի պահապանն է, 3-րդում՝ մինի բոսը, վերջինում՝ շրջանի բոսը։'],
+'Şanslar bilerek çok düşük. Kesin ekipman için hazine muhafızını kes, 4 dakikada bir doğar.':['Rates are very low on purpose. For guaranteed gear, slay the treasure guardian. It returns every 4 minutes.','Շանսերը միտումնավոր շատ ցածր են։ Երաշխավորված հանդերձանքի համար հաղթիր գանձի պահապանին, նա վերադառնում է 4 րոպեն մեկ։'],'Düşman':['Enemy','Թշնամի'],'Ekipman':['Gear','Իր'],'Artifact':[0,'Արտեֆ.'],'Core':[0,'Միջուկ'],'Taş':['Stone','Քար'],'Nadirlik dağılımı':['Rarity odds','Հազվադեպության շանսեր'],'Nadirlik':['Rarity','Տեսակ'],
+"Her bölge boss'u ilk yenilişinde kesin ekipman bırakır. Legendary düşmanlar normal canavarların yerine %0,2 ihtimalle doğar ve kesin Legendary veya Mythical verir.":['Every region boss drops gear on its first defeat. Legendary enemies have a 0.2% chance to replace a normal monster and always drop Legendary or Mythical gear.','Ամեն շրջանի բոս առաջին անգամ պարտվելիս միշտ հանդերձանք է տալիս։ Լեգենդար թշնամիները 0,2% հավանականությամբ հայտնվում են սովորական հրեշի փոխարեն և միշտ տալիս են լեգենդար կամ առասպելական իր։'],
+/* settings */
+'Ses efektleri':['Sound effects','Ձայնային էֆեկտներ'],'Müzik':['Music','Երաժշտություն'],'Yetenekleri kendiliğinden kullan':['Use skills automatically','Հնարքներն ինքնաշխատ օգտագործել'],'Hasar sayıları':['Damage numbers','Վնասի թվեր'],'Ekran sarsıntısı':['Screen shake','Էկրանի ցնցում'],'Kayıt':['Save','Պահպանում'],'Oyun bu tarayıcıya kendiliğinden kaydedilir. Başka cihaza taşımak için kodu kopyala, orada yapıştırıp yükle.':['The game saves itself in this browser. To move to another device, copy the code, paste it there and load it.','Խաղն ինքնաբերաբար պահպանվում է այս դիտարկիչում։ Այլ սարք տեղափոխելու համար պատճենիր կոդը, տեղադրիր այնտեղ և բեռնիր։'],'Kayıt kodu':['Save code','Պահպանման կոդ'],'Kodu kopyala':['Copy code','Պատճենել կոդը'],'Kodu yükle':['Load code','Բեռնել կոդը'],'Baştan başla':['Start over','Սկսել նորից'],
+/* messages */
+'Yeni teknik açıldı: {0}':['New technique unlocked: {0}','Բացվեց նոր հնարք՝ {0}'],'{0} öğrenildi':['Learned {0}','Սովորեցիր՝ {0}'],'Satılacak eşya yok':['Nothing to sell','Վաճառելու բան չկա'],'Çanta dolu':['Bag is full','Պարկը լիքն է'],'Kopyalandı':['Copied','Պատճենված է'],'Kodu elle seçip kopyala':['Select the code and copy it by hand','Նշիր կոդը և պատճենիր ձեռքով'],'Kayıt yüklendi':['Save loaded','Պահպանումը բեռնված է'],'Kod geçersiz':['Invalid code','Սխալ կոդ'],'Baştan başla?':['Start over?','Սկսե՞լ նորից'],'Bu cihazdaki bütün ilerleme silinir ve geri alınamaz.':['All progress on this device will be deleted. This cannot be undone.','Այս սարքի ամբողջ առաջընթացը կջնջվի, և այն հնարավոր չի լինի վերականգնել։'],'Sil ve başla':['Delete and restart','Ջնջել և սկսել'],'Vazgeç':['Cancel','Չեղարկել'],'Oto savaş açık':['Auto battle on','Ավտոմարտը միացված է'],'Oto savaş kapalı':['Auto battle off','Ավտոմարտն անջատված է'],
+'Meditasyondan döndün':['Back from meditation','Վերադարձար մեդիտացիայից'],'{0} saat boyunca {1} Soul Energy biriktirdin.':['You gathered {1} Soul Energy over {0} hours.','{0} ժամում կուտակեցիր {1} հոգու էներգիա։'],'{0} dakika boyunca {1} Soul Energy biriktirdin.':['You gathered {1} Soul Energy over {0} minutes.','{0} րոպեում կուտակեցիր {1} հոգու էներգիա։'],'Topla':['Collect','Հավաքել']};
+const LANGS=[['tr','Türkçe'],['en','English'],['hy','Հայերեն']],missing=new Set;
+let LG='tr';
+const tl=(s,...a)=>{let v=s;if(LG!=='tr'){const d=DICT[s];if(d)v=d[LG==='en'?0:1]||s;else missing.add(s)}return a.length?v.replace(/\{(\d)\}/g,(_,i)=>a[i]):v};
+const dec=()=>LG==='en'?'.':',';
+const pc=v=>{const s=String(v).replace('.',dec());return LG==='tr'?'%'+s:s+'%'};
+
+/* ============ DATA ============ */
+const $=i=>document.getElementById(i), PI=Math.PI, TAU=PI*2;
+const rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a), pick=a=>a[Math.random()*a.length|0];
+const clamp=(v,a,b)=>v<a?a:v>b?b:v, dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const fmt=n=>{n=+n||0;const u=['','K','M','B','T'];let i=0;while(n>=10000&&i<4||i&&n>=1000&&i<4){n/=1000;i++}return String(i?n.toFixed(n<100?1:0):n<10&&n%1?n.toFixed(1):Math.round(n)).replace(/\.0$/,'').replace('.',dec())+u[i]};
+const pct=n=>pc(Math.round(n*10)/10);
+const tm=s=>{s=Math.max(0,Math.ceil(s));return(s/60|0)+':'+String(s%60).padStart(2,'0')};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+
+const REALM=[['Qi Condensation','氣','#a8c7b6'],['Foundation Establishment','基','#7fd6a0'],['Core Formation','丹','#ffcf5a'],['Nascent Soul','嬰','#7ad7ff'],['Soul Transformation','神','#9df5ea'],['Void Refinement','虛','#b79cff'],['Body Integration','體','#ff9a6b'],['Mahayana','乘','#ffe08a'],['Tribulation Transcendence','劫','#ff6a7d'],['Immortal','仙','#ffffff']];
+const RAR=[['Common','#a9b9b0'],['Uncommon','#62cf72'],['Rare','#58adff'],['Epic','#bd86ff'],['Legendary','#ffb03d'],['Mythical','#ff5566']];
+const SLOT=['Kılıcı','Cübbesi','Yüzüğü','Tılsımı'], SI=['sword','robe','ring','talis'];
+const MAT=['Orman','Harabe','Kırağı','İblis','Bataklık','Ejder','Uçurum','Gök'];
+/* enemy: [name, archetype, main, second, glow, opts]; opts: r ranged, f fast, a armored, t tank, y flying, s scale */
+const RG=[
+{n:'Forgotten Forest',d:'Karanlık orman. Zehirli ve hızlı yaratıklar.',lv:[1,20],c:'#1f4a35',g:['#234a35','#1b3d2c','#2f5c3e','#3d6e45'],path:'#4a5a3d',deco:['pine','pine','dead','rock','bush'],edge:'pine',dp:['#1d4a3a','#2f6b4a','#3b2a22'],eff:'poison',pool:'#6fae3a',dark:['#04120d',.72],amb:['#d6ff8a','fly'],
+ en:[['Zehirli Mantar','mush','#8e4bb0','#e8dcc0','#c8ff6a',{}],['Gölge Kurdu','beast','#46566b','#2b3545','#ffd95a',{f:1}],['Zehir Örümceği','spider','#4c6b34','#2c3d22','#d4ff5a',{r:1}]],el:['Kara Diş Alfa','beast','#3a3040','#8a2b3a','#ff5a4a',{f:1,h:1}],mi:['Bin Gözlü Örümcek','spider','#5a2b58','#2c1630','#ff7ae0',{r:1}],gu:['Kök Muhafızı','golem','#5b4a34','#3d6e45','#ffd95a',{}],bo:['Kadim Ağaç İblisi','tree','#54402f','#3f7a45','#ff9a3a',{}],le:['Ay Ruhu Tilkisi','beast','#eef4ff','#a9c8ff','#6ad0ff',{f:1}],bp:['slam','summon','pool']},
+{n:'Ancient Ruins',d:'Antik harabeler. Zırhı ruh yeteneği deler.',lv:[20,40],c:'#6b5a3c',g:['#8a7650','#7a6845','#9c885e','#b09a6c'],path:'#a8946a',deco:['pillar','wall','rock','statue','bush'],edge:'pillar',dp:['#c9b68c','#a8946a','#6b5a3c'],eff:'',pool:'',dark:['#2a1c08',.42],amb:['#ffe9b0','dust'],
+ en:[['Zırhlı İskelet','skel','#e6dcc2','#8a6a3a','#ff8a4a',{a:1}],['Taş Bekçi','golem','#8d8a7c','#5f5c50','#6ae0ff',{a:1,t:1}],['Lanetli Okçu','skel','#d6ccb0','#5a3f6b','#d08aff',{r:1,b:1}]],el:['Mezar Şövalyesi','skel','#e6dcc2','#3d4a5c','#ff5a4a',{a:1,h:1}],mi:['Obsidyen Golem','golem','#38343f','#1f1c26','#ff7a3a',{a:1}],gu:['Hazine Bekçisi','golem','#b08a3a','#7a5c22','#fff2a0',{a:1}],bo:['Unutulmuş İmparator','skel','#f2e6c6','#a8302a','#ffd95a',{a:1,k:1}],le:['Altın Heykel','guard','#ffcf5a','#c98a2a','#ffffff',{a:1}],bp:['slam','charge','ring']},
+{n:'Frozen Wasteland',d:'Buz diyarı. Vuruşlar yavaşlatır, buz kaydırır.',lv:[40,60],c:'#3f7391',g:['#cfe4ec','#bcd6e2','#e4f2f6','#a9c8d6'],path:'#b3cfdc',deco:['crystal','snowpine','rock','crystal'],edge:'snowpine',dp:['#7fb8d6','#e9f6fb','#5b4a48'],eff:'slow',pool:'#86cfee',dark:['#0b2a40',.4],amb:['#ffffff','snow'],
+ en:[['Buz Kurdu','beast','#dcecf5','#7fa9c4','#3ab8ff',{f:1}],['Kar Hayaleti','wraith','#b9dcf0','#6f9cc0','#ffffff',{r:1,y:1}],['Buz Golemi','golem','#8cc3e0','#5b94b8','#ffffff',{t:1}]],el:['Kırağı Cadısı','wraith','#5b86c0','#2f4a80','#a8f0ff',{r:1,h:1,y:1}],mi:['Donmuş Dev','golem','#6fa8d0','#3b6a94','#ffef9a',{h:1}],gu:['Buzul Muhafızı','golem','#a9e0f0','#6fb0cc','#ff9ad0',{}],bo:['Buz Kraliçesi','wraith','#e6f6ff','#4f86c6','#5ad0ff',{r:1,k:1,y:1}],le:['Kutup Ankası','bird','#ffffff','#8ad8ff','#ffd95a',{y:1}],bp:['ring','rain','summon']},
+{n:'Demon Valley',d:'Şeytan vadisi. Yüksek hasar ve lanet.',lv:[60,80],c:'#6e2620',g:['#5a2a26','#4a201e','#6b322b','#7d3a2f'],path:'#7a4236',deco:['spike','ribs','rock','dead'],edge:'spike',dp:['#3a1a1e','#a8402a','#2a1216'],eff:'curse',pool:'#ff6a2a',dark:['#1c0406',.6],amb:['#ff9a4a','ember'],
+ en:[['Kan İblisi','imp','#c23a30','#7a1c1c','#ffe05a',{}],['Cehennem Tazısı','beast','#3a1a1e','#e0562a','#ffcf3a',{f:1}],['Lanet Rahibi','wraith','#6b2a4a','#3a1430','#ff5a8a',{r:1}]],el:['Kemik Kıran','imp','#7a2a5a','#3f1436','#ff9a3a',{h:1}],mi:['Alev Celladı','imp','#e0562a','#6b1c14','#fff06a',{h:1}],gu:['Lanetli Kasa Muhafızı','golem','#5a2430','#2f1018','#ff6a4a',{}],bo:['İblis Lordu','imp','#8a1420','#2a0a12','#ffd23a',{h:1,k:1}],le:['Kızıl Kabus','beast','#ff4a4a','#7a0f1c','#ffffff',{f:1}],bp:['charge','ring','slam']},
+{n:'Cursed Swamp',d:'Lanetli bataklık. Zehir havuzları sürekli yakar.',lv:[80,100],c:'#4a5226',g:['#46502c','#3a4326','#545f34','#66703a'],path:'#6b6a42',deco:['reed','mangrove','dead','reed','rock'],edge:'mangrove',dp:['#4a5a2c','#7a8c3a','#3f3426'],eff:'poison',pool:'#9ac43a',dark:['#0e1406',.62],amb:['#cfe87a','spore'],
+ en:[['Bataklık Yılanı','snake','#6b8a3a','#c9b45a','#ff6a3a',{f:1}],['Çürük Balçık','slime','#7a9c3a','#4f6b26','#f0ff9a',{t:1}],['Veba Sineği','bird','#5a4a6b','#b0c86a','#ff5a6a',{r:1,y:1}]],el:['Veba Taşıyıcı','slime','#8a5a9c','#4f2f66','#d8ff6a',{r:1,h:1}],mi:['Bataklık Anası','snake','#3f6b5a','#a8d06a','#ffcf3a',{n:2}],gu:['Çamur Devi','golem','#6b5a38','#4a3f26','#c8ff6a',{t:1}],bo:['Dokuz Başlı Hidra','snake','#3a7a5a','#d6c25a','#ff4a3a',{n:4}],le:['Yeşim Kurbağa Ruhu','slime','#4ae0a0','#1f8a66','#ffffff',{}],bp:['pool','ring','summon']},
+{n:'Dragon Mountains',d:'Ejderha dağları. Uçan yaratıklar ve ateş.',lv:[100,120],c:'#8a4a26',g:['#7d5a48','#6b4c3e','#8e6a54','#a37a5c'],path:'#a07c5e',deco:['rock','skull','spike','rock','dead'],edge:'rock',dp:['#5b443c','#8c6a58','#3a2a26'],eff:'burn',pool:'#ff7a2a',dark:['#2a0e04',.45],amb:['#ffb04a','ember'],
+ en:[['Ateş Drakesi','drake','#d0562a','#8a2f1c','#ffe05a',{r:1,y:1}],['Lav Kertenkelesi','beast','#5a3a34','#ff8a2a','#fff06a',{f:1}],['Kor Golem','golem','#4a3a38','#2f2422','#ff7a2a',{t:1}]],el:['Fırtına Drakesi','drake','#3f6b9c','#264468','#a8f0ff',{r:1,h:1,y:1}],mi:['Kara Wyvern','drake','#38343f','#1c1a22','#ff5a3a',{r:1,y:1}],gu:['Hazine Ejderi','drake','#d8a83a','#8a6420','#ffffff',{y:1}],bo:['Kızıl Ejder İmparatoru','drake','#c22a22','#5a1014','#ffe04a',{h:1,k:1,y:1}],le:['Altın Ejder Ruhu','drake','#ffd95a','#ff9a2a','#ffffff',{r:1,y:1}],bp:['rain','charge','ring']},
+{n:'Abyss Realm',d:'Uçurum diyarı. Ruh emenler Qi çalar.',lv:[120,150],c:'#2f2a55',g:['#26244a','#1e1c3c','#322f5e','#403a78'],path:'#3c3a6b',deco:['void','void','statue','dead'],edge:'void',dp:['#4a3f9c','#7a6ae0','#17152e'],eff:'drain',pool:'#5a3ae0',dark:['#05040f',.84],amb:['#a89aff','void'],
+ en:[['Ruh Emen','wraith','#3a3570','#1c1a3c','#8af0ff',{y:1}],['Uçurum Gözü','eye','#e6e0f5','#4a3f9c','#ff5ab0',{r:1,y:1}],['Gölge Yutucu','slime','#2a2550','#15122c','#b08aff',{t:1}]],el:['Hiçlik Şövalyesi','skel','#8a80c0','#2a2550','#ff5ab0',{a:1,h:1}],mi:['Bin Kollu Karanlık','eye','#d0c0ff','#2a1a5a','#ff4a6a',{r:1,y:1}],gu:['Yıldız Mezarı Bekçisi','golem','#38346b','#1f1c40','#8af0ff',{}],bo:['Uçurum Hükümdarı','wraith','#1c1836','#5a3ae0','#ff4a8a',{r:1,h:1,k:1,y:1}],le:['Boşluk Kelebeği','bird','#c89aff','#6ae0ff','#ffffff',{y:1}],bp:['ring','summon','rain','pool']},
+{n:'Celestial World',d:'Göksel dünya. Gökten ışık yağar.',lv:[150,225],c:'#a8812e',g:['#e6dcc0','#d8ccaa','#f2ead4','#c9d8d0'],path:'#f4ecd6',deco:['lantern','pillar','lantern','crystal'],edge:'lantern',dp:['#e8f2ee','#ffd36a','#b08a4a'],eff:'light',pool:'',dark:['#6b4a12',.28],amb:['#ffffff','petal'],
+ en:[['Göksel Muhafız','guard','#f0e6c8','#c99a3a','#5ad0ff',{a:1}],['Işık Ankası','bird','#ffb03d','#ff6a3a','#ffffff',{r:1,y:1}],['Yıldız Aslanı','beast','#ffe6a0','#e08a2a','#5a8aff',{f:1}]],el:['Yargı Meleği','guard','#ffffff','#5a8ac8','#ffd95a',{r:1,h:1}],mi:['Güneş Aslanı','beast','#ffcf5a','#ff7a2a','#ffffff',{h:1}],gu:['Cennet Hazinedarı','guard','#ffd95a','#a8302a','#ffffff',{a:1}],bo:['Göksel General','guard','#f6f0e0','#c22a22','#ffe04a',{a:1,k:1}],b2:['Göksel Dao','guard','#ffffff','#ffcf5a','#9df5ea',{k:1,h:1}],le:['İlk Işık','bird','#ffffff','#ffd95a','#ff9a5a',{y:1}],bp:['rain','ring','charge','slam']}];
+const KIND={n:{hp:1,at:1,en:1,s:1,dv:1},e:{hp:5,at:1.5,en:6,s:1.45,dv:4,t:'Elite'},m:{hp:16,at:1.7,en:25,s:2,dv:10,t:'Mini boss',cd:90},g:{hp:13,at:1.6,en:12,s:1.8,dv:6,t:'Hazine muhafızı',cd:240},b:{hp:40,at:1.9,en:60,s:2.6,dv:20,t:"Bölge boss'u",cd:150},l:{hp:11,at:1.6,en:40,s:1.6,dv:12,t:'Legendary'}};
+/* drop chances in percent: [equipment, artifact, core, stone] + rarity weights */
+const DROP={n:[.6,.02,2.5,14,[70,22,6.5,1.3,.19,.01]],e:[6,.3,22,100,[45,34,16,4.3,.65,.05]],g:[100,1,60,100,[30,36,24,8,1.8,.2]],m:[35,3,100,100,[20,38,28,11,2.7,.3]],b:[40,8,100,100,[0,30,40,22,7,1]],l:[100,30,100,100,[0,0,0,0,85,15]]};
+const ART=[['Ruh Kandili','lamp','Her öldürüş canın %2 kadarını doldurur'],['Yıldırım Boncuğu','bolt','Vuruşların %12 ihtimalle yıldırım çaktırır'],['Buz Yeşimi','ice','Vuruşların düşmanı yavaşlatır'],['Anka Tüyü','feather','Ölünce bir kez dirilirsin (90 sn bekleme)'],['Boşluk Aynası','mirror','Saldırılardan %18 ihtimalle kaçarsın'],['Aç Kazan','pot','Soul Energy kazancı +%30'],['Ejder İncisi','pearl','Kritik hasarı +%60'],['Zaman Kumu','time','Yetenek bekleme süresi -%25']];
+const SK=[['Ruh Kesiği','wave',2,5,14,2.3,'Önündeki her şeyi delen ruh dalgası',0],['Kılıç Halkası','orbit',6,13,24,.65,'Çevrende dönen dört ruh kılıcı',1],['Göksel Yıldırım','bolt',13,9,26,2.9,'En yakın beş düşmana yıldırım',3],['Ruh Girdabı','vortex',22,15,32,.7,'Düşmanları çeker, ruhlarını emip can verir',6],['Yeşim Kalkan','shield',34,19,30,3.2,'Hasar emer, bitince patlar',10],['On Bin Kılıç','rain',50,27,50,2.6,'Gökten kılıç yağdırır',16]];
+const TR=[['qi','Qi Absorption','vortex','Soul Energy +%6 ve toplama alanı'],['med','Meditation','lotus','Meditasyon ve çevrimdışı kazanç +%15'],['body','Body Cultivation','robe','Can ve savunma +%5'],['soul','Soul Cultivation','soul','Ruh hasarı +%6']];
+const AF={soul:['Ruh hasarı',6,3],crit:['Kritik şansı',2,1.4],cd:['Kritik hasarı',12,7],ls:['Can çalma',.6,.4],spd:['Hareket hızı',3,1.5],en:['Soul Energy',5,3],as:['Saldırı hızı',4,2]};
+const refE=c=>Math.pow(1.1482,c), S=C=>Math.pow(1.12,C)*Math.pow(1.25,C/9|0);
+const cost=C=>Math.round(100*Math.pow(1.1482,C)*(1+C*.42)*(C%9===8?1.6:1));
+const rgn=i=>Math.min(7,i>>2), sub=i=>i-rgn(i)*4, LAST=32;
+const isBossStage=i=>sub(i)>=3;
+const ce0=i=>{const r=rgn(i),s=sub(i);return r<7?r*9+s*2.1:[63,65,67,69,74][s]};
+const bossCe=i=>i===LAST?79.5:rgn(i)*9+7.6;
+const lvOf=(i,f)=>{const r=rgn(i),[a,b]=RG[r].lv,n=r===7?5:4;return Math.max(1,Math.round(a+(b-a)*(sub(i)+f)/n))};
+const need=i=>sub(i)<2?[20,30][sub(i)]+rgn(i)*10:0;
+const stoneV=r=>Math.pow(1.45,r);
+
+/* ============ SAVE ============ */
+const KEY='soul-cultivator-1';
+const fresh=()=>({C:0,en:0,st:0,co:0,da:0,dh:0,max:0,at:0,sk:{},bo:[0,0,0,0,0,0,0,0,0],inv:[],eq:[0,0,0,0],art:[0,0,0,0,0,0,0,0],ae:[],tk:[0,0,0,0,0,0],tr:{qi:0,med:0,body:0,soul:0},pill:3,kills:0,rs:{},buf:{},shop:{},auto:0,set:{snd:1,mus:1,shk:1,num:1,ask:1},t:Date.now(),id:1,tut:0,won:0});
+function norm(o){const f=fresh(),n=(v,d,a=0,b=1e30)=>Number.isFinite(+v)&&v!==null?clamp(+v,a,b):d;if(!o||typeof o!=='object')return f;
+ f.C=n(o.C,0,0,89)|0;for(const k of['en','st','co','da','dh','kills','pill'])f[k]=n(o[k],f[k]);
+ f.max=n(o.max,0,0,LAST)|0;f.at=n(o.at,0,0,f.max)|0;f.auto=o.auto?1:0;f.id=n(o.id,1);f.t=n(o.t,Date.now());f.tut=o.tut?1:0;f.won=o.won?1:0;
+ for(const k of['bo','art','tk'])f[k]=f[k].map((_,i)=>n(o[k]?.[i],0)|0);
+ for(const k in f.tr)f.tr[k]=n(o.tr?.[k],0,0,200)|0;for(const k in f.set)f.set[k]=o.set&&k in o.set?(o.set[k]?1:0):1;
+ for(const k of['sk','rs','buf','shop'])for(const j in o[k]||{})if(/^[\w-]{1,16}$/.test(j))f[k][j]=n(o[k][j],0);
+ const it=i=>i&&typeof i==='object'?{id:n(i.id,0)|0,s:n(i.s,0,0,3)|0,q:n(i.q,0,0,5)|0,ce:n(i.ce,0,0,99),p:n(i.p,0,0,15)|0,af:(Array.isArray(i.af)?i.af:[]).filter(a=>AF[a?.[0]]).slice(0,5).map(a=>[a[0],n(a[1],1,0,500)])}:0;
+ f.inv=(Array.isArray(o.inv)?o.inv:[]).map(it).filter(Boolean).slice(0,60);f.eq=f.eq.map((_,i)=>{const e=it(o.eq?.[i]);return e&&e.s===i?e:0});
+ f.ae=(Array.isArray(o.ae)?o.ae:[]).map(v=>v|0).filter((v,i,a)=>ART[v]&&f.art[v]&&a.indexOf(v)===i).slice(0,2);return f}
+let P;
+const load=()=>{try{const s=localStorage.getItem(KEY);return s?norm(JSON.parse(s)):null}catch{return null}};
+function save(){if(!P||!G.run)return;P.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(P))}catch{}}
+
+/* ============ ITEMS + STATS ============ */
+const COEF=[.22,.34,.5,.75,1.1,1.6];
+function roll(w){let t=rnd(w.reduce((a,b)=>a+b)),i=0;while((t-=w[i])>0&&i<w.length-1)i++;return i}
+function mkItem(ce,w,slot){const q=Array.isArray(w)?roll(w):w,s=slot??(Math.random()*4|0),af=[],ks=Object.keys(AF);
+ if(s===0&&q>=4)af.push(['soul',q===4?20:35]);
+ for(let n=[0,1,1,2,3,4][q]-af.length;n>0;n--){const k=ks.splice(Math.random()*ks.length|0,1)[0];if(af.some(a=>a[0]===k)){n++;continue}af.push([k,Math.round((AF[k][1]+AF[k][2]*q*rnd(.7,1.3))*10)/10])}
+ return{id:P.id++,s,q,ce,p:0,af}}
+const itName=i=>tl(MAT[Math.min(7,i.ce/9|0)])+' '+tl(SLOT[i.s])+(i.p?' +'+i.p:'');
+function itMain(i){const k=COEF[i.q]*refE(i.ce)*(1+i.p*.1);return[{atk:10*k},{hp:90*k,def:5*k},{atk:4*k,crit:2+i.q*2},{hp:40*k,soul:4+i.q*4}][i.s]}
+const itPow=i=>{if(!i)return 0;const m=itMain(i);let v=(m.atk||0)*10+(m.hp||0)+(m.def||0)*8;v*=1+((m.crit||0)+(m.soul||0))/100;for(const a of i.af)v*=1+a[1]/250;return v};
+const upCost=i=>Math.round(6*Math.pow(i.p+1,1.5)*stoneV(i.ce/9|0)*(1+i.q*.4));
+const sell=i=>Math.round(3*stoneV(i.ce/9|0)*Math.pow(1+i.q,1.8)*(1+i.p*.3));
+let T={};
+function calc(){const r=P.C/9|0,b=S(P.C),t={realm:r,crit:5,cd:150,ls:0,spd:0,en:0,as:0,soul:P.tr.soul*6,atk:10*b+P.da,hp:100*b+P.dh,def:4*b};
+ for(const i of P.eq)if(i){const m=itMain(i);for(const k in m)t[k]+=m[k];for(const a of i.af)t[a[0]]+=a[1]}
+ const bd=1+P.tr.body*.05;t.hp*=bd;t.def*=bd;t.en+=P.tr.qi*6;
+ t.art=a=>P.ae.includes(a);if(t.art(5))t.en+=30;if(t.art(6))t.cd+=60;
+ if(buff('rage'))t.atk*=1.5;
+ t.mq=100+r*12+P.tr.soul*2;t.range=64+r*4;t.mag=60+P.tr.qi*6;t.crit=Math.min(75,t.crit);t.ls=Math.min(8,t.ls);t.spd=Math.min(45,t.spd);t.as=Math.min(120,t.as);
+ t.pow=t.atk*8+t.hp+t.def*6;const f=T.hp?H.hp/T.hp:1;T=t;H.hp=clamp(f*t.hp,0,t.hp);H.qi=Math.min(H.qi,t.mq)}
+const buff=k=>(P.buf[k]||0)>Date.now();
+const medRate=()=>12*refE(ce0(P.max))*.05*(1+P.tr.med*.15)*(1+T.en/100);
+
+/* ============ ICONS ============ */
+const IC={gear:'M10.2 2h3.6l.5 2.7 1.9.8 2.3-1.6 2.5 2.6-1.5 2.2.8 2 2.7.5v3.6l-2.7.5-.8 1.9 1.5 2.3-2.5 2.5-2.3-1.5-1.9.8-.5 2.7h-3.6l-.5-2.7-2-.8-2.2 1.5L2.4 19.500l1.600-2.300-.8-1.900L.5 14.800v-3.600l2.700-.5.8-2L2.400 6.500 5 3.900l2.200 1.600 2-.8zM12 8.800a3.700 3.700 0 100 7.400 3.700 3.700 0 000-7.400z',lotus:'M12 3c2.200 2.600 3.300 5.300 3.300 8 0 2.500-1.200 5-3.300 7-2.100-2-3.300-4.500-3.300-7 0-2.700 1.100-5.400 3.300-8zM5 7c1.300.4 2.300 1 3.100 1.800-.5 3 .2 5.800 2 8.600C6.300 16.300 4.600 12.600 5 7zm14 0c.4 5.600-1.300 9.300-5.100 10.400 1.800-2.800 2.500-5.600 2-8.600C16.700 8 17.700 7.400 19 7zM1.500 13c1.300-.3 2.500-.2 3.600.2.8 2.200 2.300 3.900 4.500 5C6 19.300 3 17.500 1.500 13zm21 0c-1.500 4.500-4.500 6.300-8.100 5.200 2.200-1.100 3.700-2.800 4.500-5 1.100-.4 2.300-.5 3.600-.2zM6 20h12v1.500H6z',bag:'M8.500 7V5.500a3.500 3.500 0 017 0V7H19l1.500 13.500h-17L5 7zm1.800 0h3.400V5.500a1.700 1.700 0 00-3.400 0zM9 11v3h6v-3z',shop:'M3 4h18l1.500 5.500a3 3 0 01-3 2.500 3 3 0 01-2.500-1.300A3 3 0 0114.500 12a3 3 0 01-2.500-1.300A3 3 0 019.500 12 3 3 0 017 10.700 3 3 0 014.500 12a3 3 0 01-3-2.500zM4 13.500h16V21h-6v-5h-4v5H4z',map:'M9 3l6 2.500L21 3v15.500L15 21l-6-2.500L3 21V5.500zm.8 2.200v11.900l4.400 1.800V7z',auto:'M12 2a10 10 0 019.500 7h-3.200A7 7 0 005.500 9.400H8L4 14 .2 9.400h2.300A10 10 0 0112 2zm8 8l3.800 4.600h-2.300A10 10 0 012.500 15h3.200a7 7 0 0012.800-.4H16zM10 9l5.500 3L10 15z',x:'M5 3l7 7 7-7 2 2-7 7 7 7-2 2-7-7-7 7-2-2 7-7-7-7z',soul:'M12 2c1 4 6 6 6 12a6 6 0 01-12 0c0-3 1.500-4.500 2.500-6 .5 1.500 1 2 2 2.500C10 7.500 10.500 4.500 12 2zm-2 12a1.200 1.500 0 100 .1zm4.500 0a1.200 1.500 0 100 .1z',stone:'M12 2l6 6-2 12H8L6 8zm0 3.500L9 8.600 10 18h1.500z',core:'M12 3a9 9 0 110 18 9 9 0 010-18zm-2.500 4a4 4 0 00-2.500 4l2 .5c.2-1.600.9-2.500 2-3z',sword:'M20 2l2 2-1 4-10 10 1.500 1.500-1.500 1.500-2.500-2.500L5 22l-3-3 3.500-3.500L3 13l1.500-1.500L6 13 16 3z',robe:'M8 2h8l6 5-2.500 5L17 10.500V22H7V10.500L4.500 12 2 7zm2 2l2 4 2-4z',ring:'M9 2h6l2 3-3.200 3.200a7 7 0 11-3.600 0L7 5zm3 8.500a4.500 4.500 0 100 9 4.500 4.500 0 000-9z',talis:'M7 2h10v3l-1 1v12l-4 4-4-4V6L7 5zm3 6v2h4V8zm0 4v2h4v-2z',wave:'M3 19C3 9 11 3 21 3c-7 3-11 8-11 17-2-3-4-3-7-1zm10 1c0-6 3-10 8-12-3 4-4 8-4 13-1-2-2-2-4-1z',orbit:'M12 1l2 5-2 4-2-4zm0 22l-2-5 2-4 2 4zM1 12l5-2 4 2-4 2zm22 0l-5 2-4-2 4-2z',bolt:'M14 1L4 14h6l-2 9 12-14h-7z',vortex:'M12 2a10 10 0 0110 10h-3a7 7 0 00-7-7 6 6 0 00-6 6 5 5 0 005 5 4 4 0 004-4 3 3 0 00-3-3v-2a5 5 0 015 5 6 6 0 01-6 6 7 7 0 01-7-7 8 8 0 018-9zM3 14a9 9 0 0010 8v-2.500A8 8 0 013 14z',shield:'M12 2l8 3v7c0 5-3.500 8-8 10-4.500-2-8-5-8-10V5zm0 3v14c3-1.500 5-3.500 5-7V7z',rain:'M5 2h2v9l2 1-3 3v3H5v-3l-2-3 2-1zm6 4h2v9l2 1-2 3v3h-2v-3l-2-3 2-1zm6-4h2v9l2 1-2 3v3h-2v-3l-2-3 2-1z',lamp:'M9 2h6v2h-2v1h4l1 13H6L7 5h4V4H9zm3 6c-2 2.500-2.500 3.500-2.500 5a2.500 2.500 0 005 0c0-1.500-.5-2.500-2.500-5zM5 19h14v3H5z',ice:'M11 1h2v4l3-2 1 2-4 2.500V11l3.500-2V4.500l2 .5v3l3.500-2 1 1.700-3.500 2L22 11l-.5 2-4.500-1.200L13.500 13l3.500 2 4.500-1 .5 2-3 .8 3.500 2-1 1.700-3.500-2V21l-2 .5-1-4.500-2-1.500V19l4 2-1 2-3-2v2h-2v-2l-3 2-1-2 4-2.500V15l-3.500 2-1 4.500-2-.5.5-3L2 20l-1-1.700 3.500-2L2 15.500l.5-2L7 15l3.500-2L7 11l-4.500 1L2 10l3-.8-3.500-2 1-1.700 3.500 2L5.500 5l2-.5L9 9l2 1.500V7L7 5l1-2 3 2z',feather:'M21 2c1 8-3 14-10 15l-3 .5L3 22l-1-1 5-5c-1-7 6-13 14-14zm-4 4c-4 2-7 5-9 9z',mirror:'M12 1a7.500 7.500 0 012 14.700V20h2v3H8v-3h2v-4.300A7.500 7.500 0 0112 1zm0 3a4.500 4.500 0 00-4 2.500l5 5.500A4.500 4.500 0 0012 4z',pot:'M7 2h2v4h6V2h2v4h4v3h-1c0 5-1 8-3 10l1 3h-3l-1-2h-4l-1 2H6l1-3c-2-2-3-5-3-10H3V6h4z',pearl:'M12 4a8 8 0 110 16 8 8 0 010-16zM9 8a4 4 0 00-2 4h2c0-1.500.5-2.500 2-3zM2 21c5 2 15 2 20 0v2H2z',time:'M5 2h14v3c0 3-3 5-5 7 2 2 5 4 5 7v3H5v-3c0-3 3-5 5-7-2-2-5-4-5-7zm3 3c0 1 2 3 4 5 2-2 4-4 4-5z',pill:'M7 3h10l1 4c2 2 3 4 3 7a7 7 0 01-7 7h-4a7 7 0 01-7-7c0-3 1-5 3-7zm4 7v2.500H8.500v3H11V18h2.500v-2.500H16v-3h-2.500V10z',chest:'M4 4h16a2 2 0 012 2v5h-8V9h-4v2H2V6a2 2 0 012-2zM2 13h8v2h4v-2h8v8H2z',fire:'M13 1c1 5 7 7 7 13a8 8 0 01-16 0c0-4 2-6 4-8 0 3 1 4 2 4 1-3 0-6 3-9z',clover:'M12 11C8 9 6 2 12 5c6-3 4 4 0 6zm0 1c-4 2-11 4-8-1-3-5 4-3 8 0zm0 0c4-3 11-5 8 0 3 5-4 3-8 1zm-1 1h2c0 4 1 6 3 9l-2 1c-2-3-3-6-3-10z',lock:'M7 10V7a5 5 0 0110 0v3h2v12H5V10zm2.500 0h5V7a2.500 2.500 0 00-5 0z'};
+const ic=(n,c)=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"${c?` style="color:${c}"`:''}><path fill-rule="evenodd" d="${IC[n]}"/></svg>`;
+const CS='#9df5ea',CT='#8fc8ff',CK='#ff9a6b';
+
+/* ============ SPRITES ============ */
+const cv=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,w|0);c.height=Math.max(1,h|0);return c};
+const el=(c,f,x,y,a,b=a,r=0)=>{c.fillStyle=f;c.beginPath();c.ellipse(x,y,a,b,r,0,TAU);c.fill()};
+const pa=(c,f,d)=>{c.fillStyle=f;c.fill(new Path2D(d))};
+const ln=(c,s,w,d)=>{c.strokeStyle=s;c.lineWidth=w;c.lineCap=c.lineJoin='round';c.stroke(new Path2D(d))};
+function bake(w,h,draw,glow,sc=1,ol='#0a1311'){const Q=Math.min(3*sc,6),W=w*Q|0,HH=h*Q|0,org=c=>c.setTransform(Q,0,0,Q,W/2,(h-7)*Q);
+ const a=cv(W,HH),c=a.getContext('2d');org(c);draw(c);c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-atop';
+ let g=c.createLinearGradient(W*.2,0,W*.75,HH);g.addColorStop(0,'#ffffff4d');g.addColorStop(.42,'#ffffff00');g.addColorStop(1,'#04081a80');c.fillStyle=g;c.fillRect(0,0,W,HH);
+ const sil=col=>{const s=cv(W,HH),x=s.getContext('2d');x.drawImage(a,0,0);x.globalCompositeOperation='source-in';x.fillStyle=col;x.fillRect(0,0,W,HH);return s};
+ const o=cv(W,HH),x=o.getContext('2d'),s=sil(ol),k=1.35*Q/Math.sqrt(sc);for(let i=0;i<14;i++)x.drawImage(s,Math.cos(i/14*TAU)*k,Math.sin(i/14*TAU)*k);
+ x.drawImage(a,0,0);if(glow){org(x);glow(x)}return{c:o,f:sil('#ffffff'),w:w*sc,h:h*sc,o:7*sc}}
+const gl=(c,col,x,y,r)=>{el(c,col+'55',x,y,r*2);el(c,col,x,y,r);el(c,'#fff',x-r*.2,y-r*.2,r*.4)};
+/* each: (c, f frame, a main, b second, o opts) and glow pass */
+const horns=(c,x,y,s=1)=>pa(c,'#efe4c8',`M${x-5*s} ${y}Q${x-13*s} ${y-6*s} ${x-10*s} ${y-15*s}Q${x-6*s} ${y-7*s} ${x} ${y-4*s}ZM${x+5*s} ${y}Q${x+13*s} ${y-6*s} ${x+10*s} ${y-15*s}Q${x+6*s} ${y-7*s} ${x} ${y-4*s}Z`);
+const crown=(c,x,y)=>pa(c,'#ffd24a',`M${x-8} ${y}L${x-10} ${y-9}L${x-4} ${y-5}L${x} ${y-12}L${x+4} ${y-5}L${x+10} ${y-9}L${x+8} ${y}Z`);
+const AR={
+beast:[70,58,(c,f,a,b,o)=>{const k=f?4:-3;pa(c,b,'M-15 -18Q-30 -20 -31 -36Q-20 -31 -10 -23Z');for(const[x,d]of[[-13,k],[-7,-k],[8,-k],[14,k]])pa(c,x===-7||x===8?b:a,`M${x-3} -14L${x+4} -14L${x+3+d} -1L${x-3+d} -1Z`);el(c,a,-1,-17,17,9.500);el(c,a,9,-21,11,11);pa(c,b,'M-10 -25L-5 -33L0 -27L5 -37L10 -29L15 -36L15 -24Q2 -20 -10 -25Z');el(c,a,17,-27,10,9);pa(c,a,'M20 -31Q32 -28 31 -23Q26 -19 17 -20Z');pa(c,b,'M10 -33L10 -45L18 -35ZM18 -35L22 -45L24 -33Z');pa(c,'#fff','M24 -21L25.500 -17L27 -21ZM28 -22L29 -18.500L30 -22Z');el(c,'#1a1214',31,-25,2,1.600);if(o.h)horns(c,15,-35,.8)},(c,g)=>gl(c,g,20,-28,2.100)],
+mush:[52,54,(c,f,a,b)=>{el(c,b,-6+f,-2,5,3);el(c,b,6-f,-2,5,3);pa(c,b,'M-9 -24Q-12 -4 -8 -2Q0 1 8 -2Q12 -4 9 -24Z');pa(c,a,'M-22 -21Q-20 -43 0 -44Q20 -43 22 -21Q10 -16 0 -17Q-10 -16 -22 -21Z');el(c,b,-9,-32,4,3.200);el(c,b,5,-37,3.500,2.600);el(c,b,14,-27,3,2.400);pa(c,'#2a1a2c','M-1 -8Q4 -5 8 -9Q5 -3 1 -4Z')},(c,g)=>{gl(c,g,0,-13,2);gl(c,g,7,-13,2)}],
+spider:[74,48,(c,f,a,b)=>{const k=f?2:-2;for(const s of[-1,1])for(let i=0;i<4;i++){const x=-8+i*7,y=-14;ln(c,b,2.600,`M${x} ${y}Q${x+(i-1.500)*7} ${y-13-k*s} ${x+(i-1.500)*12+k*s} ${s>0?-1:-6}`)}el(c,a,-9,-19,15,12.500);pa(c,b,'M-16 -26Q-9 -32 -3 -27Q-8 -22 -10 -12Q-13 -20 -16 -26Z');el(c,a,10,-15,9,8);pa(c,'#efe4c8','M14 -9L16 -3L18 -9ZM8 -9L10 -3L12 -9Z')},(c,g)=>{for(const[x,y,r]of[[10,-18,1.800],[15,-17,2],[12,-13,1.300],[17,-13,1.300],[7,-14,1.100]])gl(c,g,x,y,r)}],
+skel:[64,68,(c,f,a,b,o)=>{const k=f?3:-2;if(o.h||o.k)pa(c,b,'M-8 -38Q-20 -20 -17 -3L-4 -6L6 -36Z');ln(c,a,3.600,`M-4 -18L${-5+k} -2M5 -18L${6-k} -2`);el(c,a,-5+k,-2,4,2);el(c,a,7-k,-2,4,2);pa(c,a,'M-8 -37Q0 -40 9 -37L7 -18L-6 -18Z');ln(c,'#2c2420',1.300,'M-6 -32L7 -32M-5 -28L6 -28M-5 -24L6 -24');if(o.a)pa(c,b,'M-11 -39Q0 -44 12 -39L9 -25L1 -21L-8 -25Z');el(c,a,2,-47,9.500,9);pa(c,a,'M-3 -43L9 -43L8 -36L-1 -36Z');el(c,'#1c1614',-1,-47,2.700,3);el(c,'#1c1614',7,-47,2.700,3);ln(c,'#1c1614',.9,'M1 -40L1 -36.500M4 -40L4 -36.500');if(o.a)pa(c,b,'M-9 -47Q-9 -59 2 -59Q14 -59 13 -47L10 -50L2 -52L-5 -50Z');if(o.k)crown(c,2,-55);if(o.b){ln(c,'#7a5230',2.600,'M16 -42Q26 -28 16 -12');ln(c,'#eee',.8,'M16 -42L16 -12');ln(c,a,3,'M7 -34L16 -28')}else{ln(c,a,3,'M9 -34L16 -25');pa(c,'#b9c4c9','M14 -26L17 -56L20 -59L21 -55L19 -26Z');ln(c,'#6b4a2a',3,'M12 -25L22 -25')}},(c,g)=>{gl(c,g,-1,-47,1.500);gl(c,g,7,-47,1.500)}],
+golem:[76,70,(c,f,a,b,o)=>{const k=f?2:-2;pa(c,b,`M-14 -18L-3 -18L-4 0L-${17-k} 0ZM3 -18L14 -18L${17-k} 0L4 0Z`);pa(c,a,'M-21 -46L-6 -53L14 -52L23 -42L17 -16L-14 -14Z');pa(c,b,`M-21 -46L-31 -36L-33 ${-14+k}L-26 ${-7+k}L-18 ${-12+k}L-19 -30Z`);pa(c,b,`M22 -44L31 -34L34 ${-13-k}L27 ${-6-k}L18 ${-12-k}L19 -30Z`);pa(c,a,'M-5 -60L6 -63L14 -57L12 -46L-3 -46Z');if(o.h)horns(c,4,-58,1)},(c,g)=>{gl(c,g,3,-54,1.900);gl(c,g,10,-54,1.900);c.globalAlpha=.9;ln(c,g,1.700,'M-9 -40L-2 -34L-6 -26L2 -21M8 -42L4 -36L11 -29');c.globalAlpha=1}],
+wraith:[64,72,(c,f,a,b,o)=>{const k=f?3:-2;pa(c,a,`M-12 -46Q-20 -20 -${18+k} -6L-11 -13L-6 -3L1 -12L8 -3L12 -13L${18-k} -7Q19 -26 13 -46Z`);pa(c,b,'M-15 -40Q-14 -64 2 -66Q17 -62 16 -40Q9 -35 1 -36Q-8 -35 -15 -40Z');el(c,'#0a0d16',4,-47,9,9.500);pa(c,b,'M-13 -36Q-24 -30 -25 -20L-15 -25ZM12 -37Q25 -34 28 -25L16 -26Z');el(c,'#d8e6ee',-25,-19,3,2.500);el(c,'#d8e6ee',28,-24,3,2.500);if(o.h)horns(c,1,-60,.9);if(o.k)crown(c,1,-62)},(c,g)=>{gl(c,g,1,-47,2);gl(c,g,8,-47,2)}],
+imp:[74,72,(c,f,a,b,o)=>{const k=f?3:-2;pa(c,b,'M-8 -38Q-26 -56 -32 -40Q-27 -40 -27 -30Q-20 -33 -8 -26ZM10 -38Q26 -56 32 -42Q27 -41 28 -31Q20 -33 10 -27Z');pa(c,a,`M-9 -20L-1 -20L-3 -2L-${11-k} -2ZM2 -20L10 -20L${12-k} -2L3 -2Z`);pa(c,a,'M-13 -42Q0 -47 15 -41L10 -18L-9 -18Z');pa(c,b,'M-10 -23L11 -23L9 -12L1 -15L-8 -12Z');ln(c,a,6,`M-12 -38L-17 ${-24+k}M14 -38L20 ${-25-k}`);el(c,a,2,-49,10,9.500);horns(c,2,-54,1.150);pa(c,'#fff','M-2 -43L0 -39L2 -43ZM5 -43L7 -39L9 -43Z');if(o.k)crown(c,2,-57);if(o.h){ln(c,'#4a3428',3,'M21 -4L21 -56');pa(c,'#c4ccd0','M21 -58Q36 -56 34 -38Q28 -46 21 -44Z')}},(c,g)=>{gl(c,g,-1,-50,1.900);gl(c,g,7,-50,1.900)}],
+bird:[86,66,(c,f,a,b)=>{const u=f?-1:1;pa(c,b,`M-4 -32Q-16 ${-34-u*18} -36 ${-34-u*14}Q-32 ${-30-u*6} -30 -28Q-18 -20 -4 -24Z`);pa(c,b,'M-10 -24Q-24 -16 -32 -6Q-22 -10 -14 -14Q-18 -6 -20 0Q-8 -8 -2 -18Z');el(c,a,2,-27,13,9.500,-.2);el(c,a,14,-36,8,7.500);pa(c,b,'M10 -42Q6 -52 -2 -52Q6 -46 8 -39ZM14 -43Q14 -52 8 -56Q10 -49 11 -42Z');pa(c,'#f0a030','M20 -39L31 -34L20 -32Z');pa(c,a,`M4 -32Q10 ${-36-u*22} -8 ${-40-u*17}Q-20 ${-34-u*9} -22 -28Q-10 -20 4 -24Z`)},(c,g)=>gl(c,g,16,-37,1.900)],
+drake:[100,84,(c,f,a,b,o)=>{const u=f?-1:1;pa(c,b,`M-6 -36Q-10 ${-44-u*24} -34 ${-46-u*20}Q-36 ${-36-u*8} -44 -30Q-32 -31 -28 -24Q-18 -26 -6 -26Z`);pa(c,a,'M-12 -28Q-30 -24 -42 -8Q-46 -4 -47 -12Q-40 -30 -12 -36Z');pa(c,a,'M-14 -10L-8 -20L-1 -18L-4 -2L-13 -2ZM6 -10L6 -20L14 -20L13 -2L5 -2Z');el(c,a,0,-26,17,12);el(c,'#e8c98a',4,-21,11,6.500);pa(c,a,'M4 -30Q14 -40 13 -54L26 -56Q28 -38 14 -20Z');pa(c,a,'M10 -52Q10 -66 24 -64L42 -56Q44 -49 38 -47L22 -46Q12 -46 10 -52Z');pa(c,'#fff','M30 -48L32 -43L34 -48ZM36 -48L38 -44L40 -49Z');pa(c,'#efe4c8','M14 -62Q4 -72 -4 -70Q4 -64 10 -56ZM20 -64Q16 -76 6 -78Q12 -70 14 -62Z');pa(c,a,`M2 -34Q14 ${-46-u*26} -14 ${-52-u*20}Q-20 ${-38-u*9} -30 -30Q-18 -30 -14 -24Q-6 -27 2 -24Z`);if(o.k)crown(c,20,-61)},(c,g)=>gl(c,g,25,-57,2.300)],
+snake:[84,70,(c,f,a,b,o)=>{const k=f?2:-2;el(c,a,-4,-7,26,8);el(c,b,-4,-5,20,4);el(c,a,-3,-15,19,8);const hd=(x,y,s,t)=>{ln(c,a,9*s,`M${x*.3} -16Q${x*.2-10*s} ${y*.6} ${x} ${y}`);ln(c,b,3*s,`M${x*.3+3} -16Q${x*.2-6*s} ${y*.6} ${x+2} ${y+3}`);pa(c,a,`M${x-9*s} ${y+5*s}Q${x-10*s} ${y-9*s} ${x+2*s} ${y-10*s}Q${x+16*s} ${y-7*s} ${x+18*s} ${y}Q${x+10*s} ${y+7*s} ${x-9*s} ${y+5*s}Z`);ln(c,'#e0304a',1.300,`M${x+17*s} ${y+1}L${x+24*s} ${y+3}`);pa(c,'#fff',`M${x+10*s} ${y+3*s}L${x+11*s} ${y+9*s}L${x+13*s} ${y+3*s}Z`)};if((o.n||1)>1){hd(-22,-38+k,.8);if(o.n>2){hd(20,-34-k,.75);hd(-8,-56-k,.85)}}hd(10,-46+k,1)},(c,g,o,f)=>{const k=f?2:-2;gl(c,g,14,-49+k,2);if((o.n||1)>1){gl(c,g,-19,-41+k,1.700);if(o.n>2){gl(c,g,23,-37-k,1.600);gl(c,g,-5,-59-k,1.800)}}}],
+slime:[60,50,(c,f,a,b,o)=>{const k=f?2:0;pa(c,a,`M-${21+k} -2Q-${24+k} -${26-k} -8 -${36-k}Q0 -${41-k} 9 -${36-k}Q${25+k} -${25-k} ${21+k} -2Q12 2 0 0Q-12 2 -${21+k} -2Z`);pa(c,b,'M-19 -2Q-20 -12 -12 -14Q-4 -8 4 -12Q12 -16 19 -3Q8 1 -19 -2Z');el(c,'#ffffff66',-9,-27,4,6,.5);pa(c,'#10181a','M-1 -15Q7 -10 14 -16Q11 -6 5 -7Z');if(o.h)horns(c,1,-34,.9)},(c,g)=>{gl(c,g,1,-23,2.700);gl(c,g,12,-23,2.700)}],
+guard:[80,78,(c,f,a,b,o)=>{const k=f?3:-2;c.globalAlpha=.9;pa(c,'#fff6d6','M-8 -42Q-24 -66 -37 -58Q-30 -52 -34 -46Q-28 -44 -30 -36Q-20 -36 -8 -28ZM10 -42Q26 -66 38 -59Q31 -53 35 -47Q29 -45 31 -37Q21 -36 10 -28Z');c.globalAlpha=1;ln(c,'#5a4a3a',5,`M-4 -18L${-5+k} -3M6 -18L${7-k} -3`);pa(c,b,'M-13 -30L13 -30L15 -9Q0 -4 -13 -9Z');pa(c,a,'M-14 -44Q0 -50 16 -44L11 -26L1 -22L-9 -26Z');pa(c,b,'M-16 -45L-7 -46L-9 -36L-17 -36ZM18 -45L9 -46L11 -36L19 -36Z');el(c,'#f0d0a8',2,-52,8.500,8.500);pa(c,a,'M-8 -51Q-8 -65 2 -66Q13 -65 12 -51L9 -55L2 -57L-4 -55Z');pa(c,b,'M0 -65L2 -76L5 -65Z');ln(c,'#7a5a2a',2.600,'M21 -2L21 -66');pa(c,'#f4f8fa','M17 -62L21 -76L25 -62L21 -58Z');if(o.k)crown(c,2,-61)},(c,g)=>{c.strokeStyle='#ffe28a';c.lineWidth=1.600;c.beginPath();c.ellipse(2,-55,17,17,0,0,TAU);c.stroke();gl(c,g,0,-52,1.300);gl(c,g,7,-52,1.300)}],
+eye:[74,70,(c,f,a,b)=>{const k=f?4:-3;for(let i=0;i<6;i++){const x=-15+i*6;ln(c,b,4,`M${x} -22Q${x+(i%2?k:-k)} -10 ${x+(i-2.500)*2.500-k*.5} -2`)}el(c,b,0,-36,23,21);el(c,a,3,-36,17,15.500);pa(c,b,'M-20 -46Q0 -62 22 -45Q4 -50 -20 -46Z')},(c,g)=>{el(c,g,8,-36,8);el(c,'#120a1c',10,-36,3,6);el(c,'#fff',5,-40,2.200)}],
+tree:[104,96,(c,f,a,b)=>{const k=f?2:-2;pa(c,a,'M-16 -20Q-14 -44 -20 -60L-8 -50L0 -62L8 -50L20 -62Q14 -40 17 -20Q22 -6 34 0L14 -3L6 2L-2 -3L-14 2L-34 0Q-20 -8 -16 -20Z');ln(c,a,7,`M-16 -42Q-34 -44 ${-40} ${-24+k}M16 -42Q34 -46 ${42} ${-26-k}`);ln(c,a,3,`M-40 ${-24+k}L-46 ${-14+k}M-40 ${-24+k}L-37 ${-13+k}M42 ${-26-k}L48 ${-16-k}M42 ${-26-k}L39 ${-15-k}`);el(c,b,-24,-66,17,13);el(c,b,24,-68,17,13);el(c,b,0,-76,22,15);el(c,'#ffffff22',-8,-80,10,6);pa(c,'#1c0f0a','M-9 -22Q2 -15 13 -23Q12 -9 2 -9Q-8 -9 -9 -22Z');pa(c,'#efe4c8','M-6 -20L-4 -15L-1 -19ZM5 -18L8 -14L10 -21Z')},(c,g)=>{gl(c,g,-6,-34,3.600);gl(c,g,10,-34,3.600)}]};
+const DE={
+pine:[96,124,(c,p)=>{pa(c,p[2],'M-5 -26L5 -26L7 0L-7 0Z');for(const[y,w]of[[-18,40],[-44,32],[-68,23]])pa(c,y===-44?p[1]:p[0],`M0 ${y-44}Q${w*.3} ${y-18} ${w} ${y}Q${w*.6} ${y-3} ${w*.45} ${y+5}Q${w*.2} ${y} 0 ${y+6}Q-${w*.2} ${y} -${w*.45} ${y+5}Q-${w*.6} ${y-3} -${w} ${y}Q-${w*.3} ${y-18} 0 ${y-44}Z`)}],
+snowpine:[96,124,(c,p)=>{pa(c,p[2],'M-5 -26L5 -26L7 0L-7 0Z');for(const[y,w]of[[-18,38],[-44,30],[-68,22]]){pa(c,'#4b7f94',`M0 ${y-44}L${w} ${y}Q0 ${y+9} -${w} ${y}Z`);pa(c,p[1],`M0 ${y-45}L${w*.75} ${y-10}L${w*.4} ${y-14}L${w*.12} ${y-5}L-${w*.3} ${y-15}L-${w*.8} ${y-8}Z`)}}],
+dead:[90,100,(c,p)=>{const k=p[2];pa(c,k,'M-6 0Q-3 -30 -5 -52L3 -52Q3 -28 8 0Z');ln(c,k,5,'M-2 -48Q-6 -66 -24 -76M0 -48Q6 -68 20 -84');ln(c,k,3,'M-14 -69Q-26 -66 -34 -56M10 -72Q26 -70 34 -78M0 -34Q14 -40 22 -52')}],
+rock:[80,58,(c,p)=>{pa(c,p[0],'M-32 0L-28 -22L-12 -40L8 -44L26 -28L33 0Q0 6 -32 0Z');pa(c,p[1],'M-28 -22L-12 -40L8 -44L2 -28L-14 -18Z')}],
+bush:[66,44,(c,p)=>{el(c,p[0],-14,-12,15,12);el(c,p[1],2,-17,17,15);el(c,p[0],17,-11,13,11);el(c,'#ffffff1c',-2,-23,8,5)}],
+pillar:[62,112,(c,p)=>{pa(c,p[1],'M-20 0L-20 -9L20 -9L20 0Z');pa(c,p[0],'M-14 -9L-14 -76L-6 -86L2 -78L14 -90L14 -9Z');ln(c,p[2]+'99',2,'M-7 -12L-7 -74M0 -12L0 -72M7 -12L7 -78');pa(c,p[1],'M-17 -58L17 -58L17 -52L-17 -52Z')}],
+wall:[100,64,(c,p)=>{pa(c,p[0],'M-42 0L-42 -42L-28 -50L-10 -36L6 -44L20 -26L40 -22L42 0Z');ln(c,p[2]+'88',2,'M-42 -14L42 -14M-42 -28L20 -28M-24 0L-24 -14M4 0L4 -14M26 0L26 -14M-10 -14L-10 -28M14 -14L14 -28')}],
+statue:[62,100,(c,p)=>{pa(c,p[1],'M-22 0L-20 -16L20 -16L22 0Z');pa(c,p[0],'M-15 -16Q-18 -48 -9 -58L9 -58Q18 -48 15 -16Z');el(c,p[0],0,-68,10,11);pa(c,p[0],'M-5 -78L0 -90L5 -78Z');ln(c,p[2]+'aa',2,'M-9 -44Q0 -36 9 -44M-4 -69L-1 -69M3 -69L5 -69')}],
+crystal:[74,86,(c,p)=>{pa(c,p[0],'M-8 0L-18 -44L-8 -74L4 -46L4 0Z');pa(c,p[1],'M-8 -74L-2 -46L-6 0L-8 0L-18 -44Z');pa(c,p[0],'M2 0L8 -34L20 -48L26 -30L16 0Z');pa(c,p[1],'M8 -34L20 -48L16 -28L8 0L2 0Z');pa(c,p[0],'M-10 0L-28 -26L-30 -8L-20 0Z')}],
+spike:[86,104,(c,p)=>{pa(c,p[0],'M-28 0Q-30 -40 -10 -84Q-8 -40 2 0Z');pa(c,p[0],'M0 0Q4 -34 28 -62Q22 -28 28 0Z');pa(c,p[1],'M-16 -4Q-20 -40 -11 -76Q-12 -36 -8 -4ZM12 -2Q12 -28 25 -54Q18 -26 19 -2Z')}],
+ribs:[104,68,(c)=>{for(const x of[-30,-12,6,24])ln(c,'#d8cbb0',5.500,`M${x} 0Q${x-14} -40 ${x+12} -56`);ln(c,'#c4b594',6,'M-40 -2L38 -2')}],
+reed:[56,72,(c,p)=>{for(const[x,h,b]of[[-14,42,-6],[-6,56,-2],[3,48,3],[11,60,7],[17,36,10]]){ln(c,p[1],3,`M${x} 0Q${x} -${h*.6} ${x+b} -${h}`);if(h>45)el(c,p[2],x+b,-h,3.400,8)}}],
+mangrove:[104,114,(c,p)=>{ln(c,p[2],5,'M0 -40Q-16 -22 -24 0M0 -40Q-4 -20 -7 0M0 -40Q12 -20 14 0M0 -40Q20 -26 30 0');pa(c,p[2],'M-6 -36L7 -36L5 -70L-4 -70Z');el(c,p[0],-20,-74,22,15);el(c,p[0],20,-76,22,16);el(c,p[1],0,-86,24,16);ln(c,p[1],2.500,'M-30 -66L-31 -46M-14 -62L-14 -40M22 -64L23 -42M32 -68L34 -52')}],
+skull:[96,62,(c)=>{pa(c,'#e0d3b6','M-34 -2Q-42 -36 -14 -44Q8 -46 18 -28L42 -20Q44 -6 38 -2L6 -4L0 2Z');pa(c,'#2a1c16','M-12 -30Q-2 -34 4 -24Q-4 -16 -13 -20Z');pa(c,'#e0d3b6','M-26 -38Q-38 -54 -46 -52Q-40 -40 -34 -28Z');for(const x of[10,18,26,34])pa(c,'#fff',`M${x} -4L${x+3} 5L${x+6} -4Z`)}],
+void:[74,100,(c,p)=>{pa(c,p[2],'M-24 0L-14 -14L10 -16L26 0Z');pa(c,p[0],'M-10 -20L-20 -52L-6 -88L10 -56L6 -20Z');pa(c,p[1],'M-6 -88L-4 -54L-10 -20L-20 -52Z');pa(c,p[0],'M16 -28L22 -46L28 -30L22 -20Z')}],
+lantern:[92,118,(c,p)=>{pa(c,p[2],'M-5 0Q-2 -40 -8 -64L4 -64Q3 -36 8 0Z');el(c,p[0],-18,-78,22,15);el(c,p[0],18,-80,22,16);el(c,'#ffffff',0,-92,24,15);for(const[x,y]of[[-26,-56],[0,-60],[26,-58]]){ln(c,p[2],1.200,`M${x} ${y-12}L${x} ${y}`);el(c,p[1],x,y+5,5,6.500)}}]};
+const cache={};
+const spr=(a,d,k,sc)=>{const key=d[1]+d[2]+d[3]+k+sc;if(cache[key])return cache[key];const o=d[5]||{},[w,h,f,g]=AR[a];return cache[key]=bake(w,h,c=>f(c,k,d[2],d[3],o),c=>g(c,d[4],o,k),sc)};
+const deco=(n,r)=>{const k='d'+n+r;return cache[k]||(cache[k]=bake(DE[n][0],DE[n][1],c=>DE[n][2](c,RG[r].dp),0,1.150))};
+const ROBE=[['#8a7a64','#b7a888','#5a4a3a'],['#4f8a6b','#8fc9a4','#2b4f3e'],['#c98a2f','#ffe0a0','#7a2a1c'],['#2f7ea8','#a8e2f5','#174a68'],['#2f9c92','#d6fff6','#134e4a'],['#6250b0','#cfc4ff','#2d2360'],['#c05a34','#ffd0a8','#5e2113'],['#d8a83a','#fff2c4','#8a3a1c'],['#a82a3e','#ffc2c2','#3f0c18'],['#f4f0e2','#ffffff','#d8a83a']];
+const hero=(r,k)=>{const key='hero'+r+k;if(cache[key])return cache[key];const[a,b,s]=ROBE[r],hr=r>8?'#e6ecf2':'#1d1f2b';
+ return cache[key]=bake(60,74,c=>{if(k===2){pa(c,a,'M-19 -3Q-18 -12 -8 -14L10 -14Q20 -12 21 -3Q0 4 -19 -3Z');c.translate(0,8)}else{const d=k?4:-3;el(c,'#2a2220',-5+d,-3,5,3.500);el(c,'#2a2220',6-d,-3,5,3.500)}
+ pa(c,hr,'M-9 -46Q-18 -34 -17 -17Q-9 -20 -4 -27L8 -32L8 -46Z');pa(c,a,k===2?'M-9 -30Q-12 -18 -11 -12L13 -12Q13 -20 10 -30Z':`M-9 -30Q-${k?18:13} -10 -${k?17:13} -4Q0 1 ${k?12:15} -4Q14 -14 10 -30Z`);pa(c,b,'M-2 -30L6 -30L8 -13L2 -12Z');pa(c,s,'M-10.500 -20L11.500 -20L12 -15.500L-11.500 -15.500Z');pa(c,s,'M-9 -17Q-16 -12 -19 -5L-14 -6Q-10 -11 -6 -16Z');
+ el(c,'#f3cfa8',2,-39,10,10);pa(c,hr,'M-9 -38Q-11 -52 2 -52Q15 -51 13.500 -38Q11 -45 5 -46Q-2 -44 -3 -35Q-8 -34 -9 -38Z');el(c,hr,-1,-55,5,4.600);ln(c,r>1?'#ffd24a':'#c9b48a',2,'M-8 -54L6 -57');
+ el(c,'#221a1a',4,-38,1.500,2.200);el(c,'#221a1a',9.500,-38,1.500,2.200);ln(c,'#221a1a',1,'M2 -42L5.500 -41.500M8.500 -41.500L11.500 -42');pa(c,a,'M3 -29Q14 -30 15 -21Q10 -17 5 -20Z')},0,1)};
+let groundP=null,groundR=-1;
+function ground(r){if(groundR===r)return groundP;const N=512,t=cv(N,N),c=t.getContext('2d'),g=RG[r].g;c.fillStyle=g[0];c.fillRect(0,0,N,N);const wrap=(x,y,f)=>{for(const i of[-N,0,N])for(const j of[-N,0,N]){c.save();c.translate(x+i,y+j);f();c.restore()}};
+ let s=r*97+5;const R=()=>(s=(s*16807+11)%2147483647)/2147483647;
+ for(let i=0;i<34;i++){const x=R()*N,y=R()*N,a=30+R()*60,b=a*(.4+R()*.3),k=g[1+(R()*2|0)];wrap(x,y,()=>{c.globalAlpha=.4;el(c,k,0,0,a,b)})}
+ c.globalAlpha=1;for(let i=0;i<150;i++){const x=R()*N,y=R()*N,k=g[1+(R()*3|0)],m=R();wrap(x,y,()=>{if(r===0||r===4)ln(c,k,2,'M0 0Q-1 -5 -5 -8M0 0Q0 -6 1 -11M0 0Q2 -5 6 -7');else if(r===1||r===7){if(m<.3)ln(c,k,2,'M-16 0L10 0L10 12M-16 0L-16 10');else el(c,k,0,0,2+m*3,1.500+m*2)}else if(r===2)ln(c,k,2.200,`M-10 0Q0 -4 ${8+m*8} 1`);else{if(m<.35)ln(c,r===6?'#5a4fc0':r===3||r===5?'#2a1412aa':k,1.700,'M-12 2L-4 -2L2 3L12 -1');else el(c,k,0,0,2+m*4,1.500+m*2.500)}})}
+ groundR=r;return groundP=X.createPattern(t,'repeat')}
+
+/* ============ WORLD ============ */
+const C=$('c'),X=C.getContext('2d');let VW=400,VH=800,Z=1,DPR=1,zm=1.7,GW=400,GHt=800;
+const H={x:0,y:0,hp:1,qi:100,f:1,atkT:0,sw:0,sd:1,ang:0,inv:0,cd:[0,0,0,0,0,0],st:{},idle:0,med:0,walk:0,sh:0,sht:0,orb:0,vor:0,vt:0,dead:0,rev:0,cb:0};
+const G={i:0,W:1000,Hh:1400,en:[],pj:[],te:[],pk:[],fx:[],fl:[],so:[],dc:[],po:[],am:[],path:[],shake:0,t:0,run:0,mode:'play',trib:null,gate:{x:500,y:80},haz:4,boss:null,cam:{x:0,y:0},slow:0};
+let seed=1;const sr=()=>(seed=(seed*16807)%2147483647)/2147483647;
+function enter(i,quiet){P.at=i;const r=rgn(i),s=sub(i),R=RG[r];G.i=i;G.r=r;G.W=isBossStage(i)?840:1000;G.Hh=isBossStage(i)?1060:1420;for(const k of['en','pj','te','pk','fx','fl','so','dc','po','am','path'])G[k]=[];G.boss=null;G.haz=5;seed=i*7919+13;
+ const W=G.W,h=G.Hh;G.gate={x:W/2,y:96};H.x=W/2;H.y=h-140;H.st={};H.vor=0;H.orb=0;H.dead=0;H.sh=0;
+ let px=W/2;for(let y=h-60,k=0;y>60;y-=170,k++){G.path.push({x:k?clamp(px=W/2+(sr()-.5)*W*.42,150,W-150):W/2,y})}G.path.push({x:W/2,y:96});
+ const nearP=(x,y)=>G.path.some(p=>Math.hypot(p.x-x,(p.y-y)*.8)<88);
+ for(let x=-30;x<=W+30;x+=74){G.dc.push({n:R.edge,x:x+sr()*22,y:18+sr()*18});G.dc.push({n:R.edge,x:x+sr()*22,y:h+34+sr()*20})}G.dc=G.dc.filter(d=>d.y>200||Math.abs(d.x-W/2)>95);
+ for(let y=70;y<h+20;y+=62){G.dc.push({n:R.edge,x:-8+sr()*22,y:y+sr()*20});G.dc.push({n:R.edge,x:W+8-sr()*22,y:y+sr()*20})}
+ for(let k=0,n=0;k<140&&n<(isBossStage(i)?7:17);k++){const x=80+sr()*(W-160),y=160+sr()*(h-330);if(nearP(x,y)||G.dc.some(d=>Math.hypot(d.x-x,d.y-y)<85))continue;G.dc.push({n:R.deco[sr()*R.deco.length|0],x,y,s:1});n++}
+ if(R.pool)for(let k=0;k<(r===4?9:r===0?3:6);k++)G.po.push({x:110+sr()*(W-220),y:170+sr()*(h-420),r:30+sr()*28,k:sr()*9});
+ if(isBossStage(i)){for(let k=0;k<6;k++)spawn('n',90+sr()*(W-180),h*.5+sr()*h*.24,.5);uniq('b',W/2,300)}
+ else{for(let a=0;a<3;a++)for(let b=0;b<2;b++){const x=W*(.27+b*.46)+(sr()-.5)*110,y=h-380-a*325+(sr()-.5)*90,f=(a*2+b)/6;for(let k=0;k<4;k++)spawn('n',clamp(x+(sr()-.5)*190,60,W-60),clamp(y+(sr()-.5)*170,170,h-240),f);if((a+b)%2&&(a||s))spawn('e',x,y,f+.1)}
+  if(s===1)uniq('g',sr()<.5?130:W-130,250);if(s===2)uniq('m',W/2,270)}
+ for(let k=0;k<26;k++)G.am.push({x:rnd(VW),y:rnd(VH),a:rnd(TAU),s:rnd(.5,1.400)});
+ G.cam.x=H.x;G.cam.y=H.y;calc();if(!quiet){banner(tl(R.n)+' '+(r+1)+'-'+(s+1),objective());}save()}
+function objective(){const i=G.i,s=sub(i);if(i<P.max||i===LAST&&P.bo[8])return i===P.max?tl('Son kapı aşıldı'):tl('Kapı açık');if(s<2)return tl('Kapı için canavar yen: {0}/{1}',Math.min(need(i),P.sk[i]||0),need(i));return tl(s===2?"Kapı için mini boss'u yen":"Bölge boss'unu yen")}
+function defOf(k,i=G.i){const R=RG[rgn(i)];return k==='n'?pick(R.en):k==='b'?(i===LAST?R.b2:R.bo):R[{e:'el',m:'mi',g:'gu',l:'le'}[k]]}
+function spawn(k,x,y,f,o={}){const d=o.d||defOf(k),K=KIND[k],op=d[5],ce=k==='b'?bossCe(G.i):ce0(G.i)+f*1.900,E=refE(ce),t=ce/9;
+ const e={k,d,x,y,hx:x,hy:y,fr:f,ce,lv:k==='b'?lvOf(G.i,.99):lvOf(G.i,f*.8),s:K.s*(op.t&&k==='n'?1.150:1),r:(k==='b'?34:k==='n'?14:20)*(op.t?1.150:1),mhp:26*E*(1+t*.22)*K.hp*(op.t?1.500:op.f?.8:1),at:8*E*(1+t*.07)*K.at*(op.t?1.200:op.f?.85:1)*(G.r===3?1.250:1),sp:(op.f?104:op.t?46:66)*(k==='n'?1:.9),cd:rnd(1),sc:rnd(2,4),ag:0,fc:1,fl:0,wk:rnd(9),sh:0,o,born:.4};
+ e.hp=e.mhp;if(op.a){e.ms=e.mhp*.45;e.sh=e.ms}if(k==='b')G.boss=e;G.en.push(e);return e}
+const rk=k=>G.i+'-'+k;
+function uniq(k,x,y){const t=P.rs[rk(k)]||0;if(t>Date.now()){G.fx.push({t:'altar',k,x,y,T:1e9,a:0,until:t});return}spawn(k,x,y,.99)}
+
+/* ============ COMBAT ============ */
+const float=(x,y,s,c,z=15)=>{if(G.fl.length>40)G.fl.shift();G.fl.push({x:x+rnd(-8,8),y,s,c,z,a:0})};
+const burst=(x,y,c,n=8,v=90,l=.5)=>{for(let i=0;i<n&&G.fx.length<260;i++){const a=rnd(TAU),s=rnd(.3,1)*v;G.fx.push({t:'p',x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s*.7-20,c,a:0,T:rnd(.5,1)*l,r:rnd(1.500,3.500)})}};
+function hit(e,m,o={}){if(e.dead)return;let d=T.atk*m*rnd(.9,1.1),cr=Math.random()*100<T.crit;if(o.soul)d*=1+T.soul/100;if(cr)d*=T.cd/100;
+ if(e.sh>0&&!o.soul){e.sh-=d;d*=.35;if(e.sh<=0){burst(e.x,e.y-20,'#ffd98a',14,130);float(e.x,e.y-60*e.s,tl('ZIRH KIRILDI'),'#ffd98a',15)}}
+ e.hp-=d;e.fl=.1;e.ag=1;if(T.art(2)&&!o.soul)e.sl=1.200;
+ if(P.set.num)float(e.x,e.y-44*e.s,fmt(d)+(cr?'!':''),cr?'#ffd24a':o.soul?CS:'#fff',cr?21:15);
+ if(!o.soul){heal(d*T.ls/100,1);if(T.art(1)&&Math.random()<.12){G.fx.push({t:'bolt',x:e.x,y:e.y,a:0,T:.25});e.hp-=T.atk*1.200*(1+T.soul/100)}}
+ if(e.k==='n'){const a=Math.atan2(e.y-H.y,e.x-H.x);e.x+=Math.cos(a)*5;e.y+=Math.sin(a)*5}if(e.hp<=0)kill(e)}
+function kill(e){e.dead=1;const K=KIND[e.k],D=DROP[e.k],r=G.r;P.kills++;snd(e.k==='n'?'kill':'big');burst(e.x,e.y-14*e.s,e.d[4],e.k==='n'?9:26,e.k==='n'?90:180,.7);G.fx.push({t:'ring',x:e.x,y:e.y,c:e.d[4],a:0,T:.35,r:26*e.s});
+ const v=12*refE(e.ce)*K.en*(1+T.en/100),n=e.k==='n'?3:9;for(let i=0;i<n;i++)G.so.push({x:e.x+rnd(-8,8),y:e.y-14,vx:rnd(-120,120),vy:rnd(-150,30),v:v/n,a:0});
+ P.da+=10*refE(e.ce)*.0012*K.dv;P.dh+=100*refE(e.ce)*.0012*K.dv;if(T.art(0))heal(T.hp*.02);if(e.k!=='n'){shake(7);heal(T.hp*.15)}
+ const lk=buff('luck')?3:1,ch=p=>Math.random()*100<p*(p<100?lk:1),dr=(t,o)=>G.pk.push({t,x:e.x,y:e.y,vx:rnd(-60,60),vy:rnd(-60,60),a:0,...o});
+ const first=e.k==='b'&&!P.bo[G.i===LAST?8:r];if(!e.o.tmp){
+ if(ch(D[3]))dr('st',{n:Math.max(1,Math.round(rnd(1.500,3)*stoneV(r)*({n:1,e:4,g:12,m:14,b:36,l:20})[e.k]))});
+ if(ch(D[2]))dr('co',{n:({n:1,e:1,g:2,m:3,b:6,l:5})[e.k]});
+ if(first||ch(D[0]))dr('it',{it:mkItem(e.ce,D[4])});if(ch(D[1]))dr('ar',{n:Math.random()*8|0});}
+ if(K.cd){const u=Date.now()+K.cd*1e3;P.rs[rk(e.k)]=u;G.fx.push({t:'altar',k:e.k,x:e.hx,y:e.hy,T:1e9,a:0,until:u})}
+ else if(!e.o.tmp)G.fx.push({t:'resp',k:e.k==='l'?'n':e.k,x:e.hx,y:e.hy,f:e.fr,a:0,T:e.k==='e'?26:rnd(6,9)});
+ const i=G.i,s=sub(i);if(G.boss===e)G.boss=null;
+ if(i===P.max&&!e.o.tmp){if(s<2){P.sk[i]=(P.sk[i]||0)+1;if(P.sk[i]>=need(i))open()}else if(s===2&&e.k==='m')open()}
+ if(e.k==='b'){const b=i===LAST?8:r;if(!P.bo[b]){P.bo[b]=1;if(i<LAST){if(P.max===i)open(1)}else banner(tl('Göksel Dao yenildi'),tl('Immortal âleminin yolu açık'))}}
+ UI.dirty=1}
+function open(b){if(P.max<LAST){P.max++;snd('gate');const n=P.max;banner(b?tl('{0} açıldı',tl(RG[rgn(n)].n)):tl('Kapı açıldı'),b?tl('Artık {0} âlemine geçebilirsin',tl(REALM[Math.min(9,G.r+1)][0])):tl('Kuzeydeki kapıdan geç'));save()}}
+function heal(v,q){if(H.st.curse>0)v*=.5;H.hp=Math.min(T.hp,H.hp+v)}
+function hurt(at,eff,src){if(H.dead||H.inv>0||G.mode==='trib'&&!src?.trib)return;if(T.art(4)&&Math.random()<.18&&!src?.trib){float(H.x,H.y-56,tl('KAÇTI'),'#cfc4ff');return}
+ let d=src?.trib?T.hp*at:at*(1-T.def/(T.def+3*at))*rnd(.9,1.1);if(H.st.curse>0)d*=1.250;if(H.sh>0){const m=Math.min(H.sh,d);H.sh-=m;d-=m}
+ H.hp-=d;H.cb=4;H.med=0;H.idle=0;H.fl=.12;if(d>T.hp*.08)shake(5);if(d>0)float(H.x,H.y-54,'-'+fmt(d),'#ff7a66',16);snd('hurt');if(eff)affect(eff);if(H.hp<=0)die()}
+function affect(f){const s=H.st;if(f==='poison')s.poison=4;if(f==='slow')s.slow=2;if(f==='curse')s.curse=5;if(f==='burn')s.burn=3;if(f==='drain'){H.qi=Math.max(0,H.qi-12);float(H.x,H.y-66,'-12 '+tl('Qi'),'#8ab4ff')}}
+function die(){if(G.mode==='trib'){endTrib(0);return}if(T.art(3)&&H.rev<=0){H.rev=90;H.hp=T.hp*.6;H.inv=2;banner(tl('Anka Tüyü'),tl('Küllerinden doğdun'));burst(H.x,H.y-20,'#ff9a3a',40,220,1);return}
+ H.hp=0;H.dead=1;snd('die');burst(H.x,H.y-20,CS,40,160,1.200);setTimeout(()=>modal(`<h2>${tl('Ruhun dağıldı')}</h2><p>${tl('Hiçbir şey kaybetmedin.')} ${tl(G.boss?.ag?'Bu boss için âlemini yükselt veya ekipmanını güçlendir.':'Biraz güçlenip tekrar dene.')}</p><button class="btn r" data-m="rev">${tl('Yeniden doğ')}</button>`),900)}
+const shake=v=>{if(P.set.shk)G.shake=Math.max(G.shake,v)};
+const tele=(x,y,r,T0,at,eff,o={})=>G.te.push({x,y,r,T:T0,a:0,at,eff,...o});
+const shoot=(e,a,v=150,m=1)=>G.pj.push({x:e.x,y:e.y-18*e.s,gy:18*e.s,vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:e.k==='n'?5:7.500,at:e.at*m,eff:Math.random()<.6?RG[G.r].eff:'',c:e.d[4],T:3.400,a:0});
+const PAT={slam(e){const n=e.k==='b'?3:1;for(let i=0;i<n;i++)tele(H.x+(i?rnd(-70,70):0),H.y+(i?rnd(-70,70):0),50,.95+i*.3,e.at*1.500,RG[G.r].eff)},ring(e){const n=e.k==='b'?16:8,o=rnd(TAU);for(let i=0;i<n;i++)shoot(e,o+i/n*TAU,120,.9)},rain(e){for(let i=0;i<(e.k==='b'?9:4);i++)tele(H.x+rnd(-150,150),H.y+rnd(-150,150),36,.9+i*.13,e.at*1.250,RG[G.r].eff,{sky:1})},pool(e){for(let i=0;i<3;i++)G.po.push({x:H.x+rnd(-80,80)*(i?1:0),y:H.y+rnd(-80,80)*(i?1:0),r:36,k:1,T:7,hot:e.at*.25})},summon(e){if(G.en.filter(o=>o.o.tmp).length<6)for(let i=0;i<3;i++){const o=spawn('n',e.x+rnd(-90,90),e.y+rnd(30,90),.4,{tmp:1});o.ag=1}},charge(e){const a=Math.atan2(H.y-e.y,H.x-e.x);e.ch={a,w:.6,t:.55}}};
+function castable(j){return P.tk[j]>0}
+function cast(j,man){const k=SK[j];if(!P.tk[j]||H.cd[j]>0||H.dead||G.mode!=='play')return;if(H.qi<k[4]){if(man)feed(tl('Qi yetersiz'));return}const near=G.en.filter(e=>!e.dead&&dist(e,H)<230).sort((a,b)=>dist(a,H)-dist(b,H));if(!near.length&&j!==4){if(man)feed(tl('Yakında düşman yok'));return}
+ H.qi-=k[4];H.cd[j]=k[3]*(T.art(7)?.75:1);const m=k[5]*(1+(P.tk[j]-1)*.18);snd('skill');float(H.x,H.y-70,tl(k[0]),CS,17);
+ if(j===0){const a=Math.atan2(near[0].y-H.y,near[0].x-H.x);G.pj.push({me:1,x:H.x,y:H.y-16,gy:16,vx:Math.cos(a)*330,vy:Math.sin(a)*330,r:34,m,T:.95,a:0,hs:new Set,an:a})}
+ if(j===1){H.orb=6;H.om=m;H.ot=0}if(j===2)for(const e of near.slice(0,5)){G.fx.push({t:'bolt',x:e.x,y:e.y,a:0,T:.35});hit(e,m,{soul:1})}
+ if(j===3){H.vor=3;H.vm=m;H.vt=0}if(j===4){H.sh=T.hp*(.3+P.tk[4]*.02);H.sht=6;H.sm=m}
+ if(j===5)for(let i=0;i<12;i++){const e=near[i%near.length];G.te.push({me:1,x:e.x+rnd(-40,40),y:e.y+rnd(-40,40),r:46,T:.35+i*.12,a:0,m:m*.55,sword:1})}shake(j===5?6:2)}
+
+/* ============ TRIBULATION ============ */
+function startTrib(){G.mode='trib';G.trib={t:0,T:15+T.realm*1.500,n:1,back:{x:H.x,y:H.y}};G.te=[];G.pj=[];G.so=[];H.x=G.W/2;H.y=G.Hh/2;H.hp=T.hp;H.st={};H.med=0;H.sh=0;H.orb=0;H.vor=0;closeSheet();banner(tl('Tribulation'),tl('Yıldırımlardan kaç, hayatta kal'));snd('big')}
+function endTrib(ok){const b=G.trib.back;G.mode='play';G.trib=null;G.te=[];H.x=b.x;H.y=b.y;H.hp=T.hp;H.inv=2;H.dead=0;
+ if(ok){P.en-=cost(P.C);P.C++;calc();H.hp=T.hp;H.qi=T.mq;snd('break');shake(12);const r=P.C/9|0,c=REALM[r][2];for(let i=0;i<4;i++)G.fx.push({t:'ring',x:H.x,y:H.y,c,a:-i*.15,T:1,r:240});burst(H.x,H.y-20,c,60,260,1.300);banner(tl(REALM[r][0]),tl(r===9?'Ölümsüz oldun. Göklerin üstündesin.':'Yeni âlem: saldırı, savunma ve can yükseldi'))}
+ else{P.en*=.85;banner(tl('Sınav başarısız'),tl("Soul Energy'nin %15'i dağıldı. Tekrar deneyebilirsin."))}save();UI.dirty=1}
+
+/* ============ UPDATE ============ */
+const J={on:0,id:0,x:0,y:0,dx:0,dy:0};const keys={};
+function steer(){let x=J.dx,y=J.dy;if(!J.on&&!UI.p){x=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);y=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)}const l=Math.hypot(x,y);if(l>.12)return[x/Math.max(1,l),y/Math.max(1,l),1];
+ if(!P.auto||J.on)return[0,0,0];
+ for(const t of G.te)if(!t.me&&t.T-t.a<.9&&dist(t,H)<t.r+14){const a=Math.atan2(H.y-t.y,H.x-t.x+.01);return[Math.cos(a),Math.sin(a),0]}
+ if(G.mode==='trib')return[0,0,0];
+ const go=(o,d)=>{const a=Math.atan2(o.y-H.y,o.x-H.x),l=dist(o,H);if(l<d)return[0,0,0];let ax=Math.cos(a),ay=Math.sin(a);for(const c of G.dc)if(c.s){const q=dist(c,H);if(q<48&&(c.x-H.x)*ax+(c.y-H.y)*ay>0){const s=Math.sign(ax*(c.y-H.y)-ay*(c.x-H.x))||1;[ax,ay]=[ax*.35+ay*s,ay*.35-ax*s]}}const n=Math.hypot(ax,ay);return[ax/n,ay/n,0]};
+ let b=null,bd=1e9;for(const p of G.pk){const d=dist(p,H);if(d<bd){b=p;bd=d}}if(b&&bd<260)return go(b,4);
+ b=null;bd=1e9;const low=H.hp<T.hp*.4;for(const e of G.en){if(e.dead)continue;let d=dist(e,H);if(e.k!=='n'){if(e.ce>P.C+(e.k==='e'?1.500:.6))d+=e.ag?0:4000;else d*=.6}if(low&&!e.ag)d+=5000;if(d<bd){bd=d;b=e}}
+ if(!b||bd>3900&&!low&&b.k!=='n')return[0,0,0];if(low&&bd>4999)return[0,0,0];return go(b,b.r+T.range*.72)}
+function update(dt){G.t+=dt;if(H.dead){tickFx(dt);return}
+ for(let j=0;j<6;j++)H.cd[j]=Math.max(0,H.cd[j]-dt);for(const k of['inv','rev','cb','fl'])H[k]=Math.max(0,(H[k]||0)-dt);
+ const st=H.st;for(const k in st)st[k]=Math.max(0,st[k]-dt);
+ let[mx,my,man]=steer();const mv=Math.hypot(mx,my);if(mv>.05){let v=(148*(1+T.spd/100))*(st.slow>0?.58:1);H.x+=mx*v*dt;H.y+=my*v*dt;if(Math.abs(mx)>.1)H.f=mx<0?-1:1;H.walk+=dt*v/16;H.idle=0;H.med=0;if(!P.tut&&man){P.tut=1}}else H.idle+=dt;
+ if(G.mode==='trib'){const cx=G.W/2,cy=G.Hh/2,d=Math.hypot(H.x-cx,H.y-cy);if(d>175){H.x=cx+(H.x-cx)/d*175;H.y=cy+(H.y-cy)/d*175}const t=G.trib;t.t+=dt;t.n-=dt;if(t.n<=0){const p=t.t/t.T;t.n=.85-p*.4;tele(H.x+mx*50,H.y+my*50,44,.85,.19,'',{sky:1,trib:1});for(let i=0;i<1+T.realm/3;i++){const a=rnd(TAU),r=rnd(170);tele(cx+Math.cos(a)*r,cy+Math.sin(a)*r,40,.95,.19,'',{sky:1,trib:1})}}if(t.t>=t.T){endTrib(1);return}}
+ else{H.x=clamp(H.x,46,G.W-46);H.y=clamp(H.y,112,G.Hh-54);for(const d of G.dc)if(d.s){const l=dist(d,H);if(l<24&&l>0){H.x+=(H.x-d.x)/l*(24-l);H.y+=(H.y-d.y)/l*(24-l)}}
+  if(G.i<P.max&&Math.hypot(H.x-G.gate.x,H.y-G.gate.y)<52){enter(G.i+1);snd('gate');return}}
+ /* regen + meditation */
+ const trib=G.mode==='trib';if(!trib){const near=G.en.some(e=>!e.dead&&e.ag);H.med=H.idle>2.500&&!near&&H.cb<=0?1:0;heal(T.hp*(H.med?.09:H.cb>0?.006:.035)*dt);H.qi=Math.min(T.mq,H.qi+dt*(H.med?14:4.500+T.realm*.3)*(G.r===6?.6:1));if(H.med){P.en+=medRate()*dt;if(Math.random()<dt*9){const a=rnd(TAU),d=rnd(50,90);G.fx.push({t:'in',x:H.x+Math.cos(a)*d,y:H.y-20+Math.sin(a)*d,a:0,T:.9})}}
+  if(st.poison>0)H.hp-=T.hp*.012*dt;if(st.burn>0)H.hp-=T.hp*.018*dt;
+  if(H.hp<T.hp*.3&&P.pill>0&&!(H.pt>G.t)){P.pill--;H.pt=G.t+8;heal(T.hp*.5);float(H.x,H.y-66,tl('Şifa hapı'),'#8affa0',17);snd('pick');UI.dirty=1}if(H.hp<=0){die();return}}
+ if(H.sht>0){H.sht-=dt;if(H.sht<=0){for(const e of G.en)if(!e.dead&&dist(e,H)<120)hit(e,H.sm,{soul:1});G.fx.push({t:'ring',x:H.x,y:H.y,c:'#74e3bb',a:0,T:.4,r:120});H.sh=0}}
+ /* player attack */
+ H.atkT-=dt;H.sw=Math.max(0,H.sw-dt*5);let tg=null,td=1e9;if(!trib)for(const e of G.en){if(e.dead||e.born>0)continue;const d=dist(e,H)-e.r;if(d<td){td=d;tg=e}}
+ if(tg&&td<T.range){H.ang=Math.atan2(tg.y-H.y,tg.x-H.x);if(H.atkT<=0){H.atkT=.58/(1+T.as/100);H.sw=1;H.sd*=-1;H.f=tg.x<H.x?-1:1;snd('swing');let n=0;for(const e of G.en){if(e.dead)continue;const d=dist(e,H)-e.r;if(d<T.range+6&&(d<16||Math.cos(Math.atan2(e.y-H.y,e.x-H.x)-H.ang)>.05)){hit(e,1);n++}}if(n)snd('hit')}}
+ if(P.set.ask&&!trib&&td<150){for(let j=5;j>=0;j--)if(P.tk[j]&&H.cd[j]<=0&&H.qi>=SK[j][4]){if(j===4&&H.hp>T.hp*.65)continue;if(j===5&&tg.k==='n'&&G.en.filter(e=>e.ag&&!e.dead).length<4)continue;cast(j);break}}
+ if(H.orb>0){H.orb-=dt;H.ot-=dt;if(H.ot<=0){H.ot=.38;for(const e of G.en)if(!e.dead&&dist(e,H)<92+e.r)hit(e,H.om,{soul:1})}}
+ if(H.vor>0){H.vor-=dt;H.vt-=dt;for(const e of G.en)if(!e.dead&&dist(e,H)<190&&e.k!=='b'){const l=dist(e,H);if(l>40){e.x+=(H.x-e.x)/l*130*dt;e.y+=(H.y-e.y)/l*130*dt}e.ag=1}if(H.vt<=0){H.vt=.5;let n=0;for(const e of G.en)if(!e.dead&&dist(e,H)<150+e.r){hit(e,H.vm,{soul:1});n++}heal(T.hp*Math.min(.04,.01*n))}}
+ if(!trib)for(const e of G.en)if(!e.dead)foe(e,dt);G.en=G.en.filter(e=>!e.dead);
+ for(let i=0;i<G.en.length;i++)for(let j=i+1;j<G.en.length;j++){const a=G.en[i],b=G.en[j],m=(a.r+b.r)*.9,dx=b.x-a.x,dy=b.y-a.y;if(Math.abs(dx)<m&&Math.abs(dy)<m){const l=Math.hypot(dx,dy)||1;if(l<m){const k=(m-l)/l*.25,wa=a.k==='b'?0:1,wb=b.k==='b'?0:1;a.x-=dx*k*wa;a.y-=dy*k*wa;b.x+=dx*k*wb;b.y+=dy*k*wb}}}
+ /* region hazards */
+ if(!trib){const R=RG[G.r];H.pool=0;for(const p of G.po){if(p.T!==undefined){p.T-=dt}if(((p.x-H.x)/p.r)**2+((p.y-H.y)/(p.r*.62))**2<1){H.pool=1;if(G.r===2)st.slow=.3;else if(R.eff==='poison')st.poison=Math.max(st.poison||0,1.200);else if(G.r===6)H.qi=Math.max(0,H.qi-12*dt);else st.burn=Math.max(st.burn||0,.8)}}G.po=G.po.filter(p=>p.T===undefined||p.T>0);
+  if((G.r===5||G.r===7)&&H.cb>0){G.haz-=dt;if(G.haz<=0){G.haz=G.r===7?3.400:5;tele(H.x+rnd(-40,40),H.y+rnd(-40,40),40,1,8*refE(ce0(G.i))*1.500,R.eff,{sky:1})}}}
+ /* telegraphs, projectiles */
+ for(const t of G.te){t.a+=dt;if(t.a>=t.T){t.d=1;if(t.me){for(const e of G.en)if(!e.dead&&dist(e,t)<t.r+e.r)hit(e,t.m,{soul:1});burst(t.x,t.y,CS,5,110,.35)}else{if(dist(t,H)<t.r+4)hurt(t.at,t.eff,t);burst(t.x,t.y,t.sky?'#fff2b0':'#ff8a5a',10,150,.45);if(t.sky)G.fx.push({t:'bolt',x:t.x,y:t.y,a:0,T:.25,c:t.trib?'#cfe0ff':'#ffd98a'});shake(3)}}if(G.mode==='play'&&trib)return}
+ G.te=G.te.filter(t=>!t.d);
+ for(const p of G.pj){p.a+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.a>p.T)p.d=1;if(p.me){for(const e of G.en)if(!e.dead&&!p.hs.has(e)&&Math.hypot(e.x-p.x,e.y-p.y-p.gy)<p.r+e.r){p.hs.add(e);hit(e,p.m,{soul:1})}}else if(Math.hypot(H.x-p.x,H.y-p.gy*.6-p.y)<p.r+13){p.d=1;hurt(p.at,p.eff)}if(H.dead)return}
+ G.pj=G.pj.filter(p=>!p.d);
+ /* souls + pickups */
+ for(const s of G.so){s.a+=dt;const l=Math.hypot(H.x-s.x,H.y-22-s.y)||1,k=Math.min(1,s.a*1.700);s.vx+=((H.x-s.x)/l*420-s.vx)*k*dt*9;s.vy+=((H.y-22-s.y)/l*420-s.vy)*k*dt*9;s.x+=s.vx*dt;s.y+=s.vy*dt;if(s.a>.25&&l<16||s.a>3){s.d=1;P.en+=s.v;H.gain=(H.gain||0)+s.v;H.gt=.25}}G.so=G.so.filter(s=>!s.d);
+ if(H.gt>0){H.gt-=dt;if(H.gt<=0){float(H.x,H.y-60,tl('+{0} ruh',fmt(H.gain)),CS,15);H.gain=0;snd('soul')}}
+ for(const p of G.pk){p.a+=dt;p.vx*=.92;p.vy*=.92;p.x=clamp(p.x+p.vx*dt,50,G.W-50);p.y=clamp(p.y+p.vy*dt,120,G.Hh-60);const l=dist(p,H);if(p.a>.5&&l<T.mag){p.x+=(H.x-p.x)/l*260*dt;p.y+=(H.y-p.y)/l*260*dt}if(p.a>.4&&l<22){p.d=1;take(p)}}G.pk=G.pk.filter(p=>!p.d);
+ tickFx(dt)}
+function take(p){snd('pick');UI.dirty=1;if(p.t==='st'){P.st+=p.n;float(H.x,H.y-72,tl('+{0} taş',p.n),CT)}else if(p.t==='co'){P.co+=p.n;float(H.x,H.y-72,tl('+{0} çekirdek',p.n),CK)}
+ else if(p.t==='ar'){P.art[p.n]++;if(P.art[p.n]>1){P.st+=Math.round(150*stoneV(G.r));feed(tl('{0} zaten sende, taşa dönüştü',tl(ART[p.n][0])))}else{if(P.ae.length<2)P.ae.push(p.n);calc();banner(tl(ART[p.n][0]),tl(ART[p.n][2]))}snd('break')}
+ else{const it=p.it;if(P.inv.length>=40){P.st+=sell(it);feed(tl('Çanta dolu, {0} satıldı',itName(it)))}else{P.inv.push(it);UI.nw=1;feed(`<b style="color:${RAR[it.q][1]}">${tl(RAR[it.q][0])}</b> ${itName(it)}`)}if(it.q>=4){banner(itName(it),tl('{0} ekipman düştü',tl(RAR[it.q][0])));snd('break')}}}
+function foe(e,dt){const op=e.d[5],b=e.k==='b',d=dist(e,H);e.fl=Math.max(0,e.fl-dt);e.born-=dt;e.wk+=dt*(e.mv?7:2.500);e.mv=0;e.sl=Math.max(0,(e.sl||0)-dt);if(e.k==='l'){e.life=(e.life||0)+dt;if(e.life>75){e.dead=1;feed(tl('{0} kayboldu',tl(e.d[0])));G.fx.push({t:'resp',k:'n',x:e.hx,y:e.hy,f:e.fr,a:0,T:5});return}}
+ const home=Math.hypot(e.x-e.hx,e.y-e.hy);if(!e.ag){if(d<(b?230:e.k==='n'?125:155))e.ag=1}else if((home>(b?520:380)&&d>150||d>460)&&!e.o.tmp){e.ag=0;e.back=1}
+ if(b&&e.ag&&!e.ann){e.ann=1;banner(tl(e.d[0]),tl('Seviye {0}',e.lv));snd('big')}
+ const sp=e.sp*(e.sl>0?.55:1)*(b&&e.hp<e.mhp*.5?1.250:1),step=(x,y,v)=>{const l=Math.hypot(x-e.x,y-e.y);if(l>3){e.x+=(x-e.x)/l*v*dt;e.y+=(y-e.y)/l*v*dt;e.mv=1;if(Math.abs(x-e.x)>4)e.fc=x<e.x?-1:1}};
+ if(!e.ag){if(e.back){step(e.hx,e.hy,sp*1.600);e.hp=Math.min(e.mhp,e.hp+e.mhp*.25*dt);if(e.ms)e.sh=e.ms;if(home<8)e.back=0}else{e.wt=(e.wt||rnd(3))-dt;if(e.wt<=0){e.wt=rnd(2,5);e.wx=e.hx+rnd(-45,45);e.wy=e.hy+rnd(-35,35)}if(e.wx!==undefined)step(e.wx,e.wy,sp*.4)}return}
+ e.cd-=dt;
+ if(e.ch){if(e.ch.w>0){e.ch.w-=dt;return}e.ch.t-=dt;e.x+=Math.cos(e.ch.a)*430*dt;e.y+=Math.sin(e.ch.a)*430*dt;e.x=clamp(e.x,50,G.W-50);e.y=clamp(e.y,120,G.Hh-60);e.mv=1;if(!e.ch.h&&d<e.r+20){e.ch.h=1;hurt(e.at*1.500,RG[G.r].eff)}if(e.ch.t<=0)e.ch=null;return}
+ if(e.k!=='n'){e.sc-=dt;if(e.sc<=0){const L=RG[G.r].bp,n=b?pick(L):e.k==='m'?pick(['slam','ring',L[0]]):e.k==='l'?'ring':pick(['slam','ring']);PAT[n](e);e.sc=b?(e.hp<e.mhp*.5?2.600:3.800):e.k==='e'?5.500:4.400;return}}
+ if(e.wu>0){e.wu-=dt;if(e.wu<=0){if(d<e.r+44)hurt(e.at,Math.random()<.4?RG[G.r].eff:'');e.lg=.15}return}e.lg=Math.max(0,(e.lg||0)-dt);
+ if(op.r){e.fc=H.x<e.x?-1:1;if(d>170)step(H.x,H.y,sp);else if(d<85&&!b)step(e.x*2-H.x,e.y*2-H.y,sp*.7);if(e.cd<=0&&d<230){e.cd=b?1.400:rnd(2,2.800);const a=Math.atan2(H.y-e.y,H.x-e.x);if(e.k==='n')shoot(e,a);else for(const o of[-.25,0,.25])shoot(e,a+o,160,.8)}}
+ else{if(d>e.r+26)step(H.x,H.y,sp);else if(e.cd<=0){e.cd=rnd(1.200,1.700);e.wu=.32;e.fc=H.x<e.x?-1:1}}
+ e.x=clamp(e.x,50,G.W-50);e.y=clamp(e.y,115,G.Hh-60)}
+function tickFx(dt){G.shake=Math.max(0,G.shake-dt*26);for(const f of G.fx){f.a+=dt;if(f.t==='p'){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=120*dt}
+  if(f.t==='altar'&&f.until<=Date.now()){f.a=2e9;spawn(f.k,f.x,f.y,.99);feed(tl('{0} yeniden belirdi',tl(KIND[f.k].t)))}
+  if(f.t==='resp'&&f.a>=f.T){if(Math.hypot(f.x-H.x,f.y-H.y)<70)f.a-=1;else if(f.k==='n'&&Math.random()<.002){const e=spawn('l',f.x,f.y,f.f+.2);banner(tl('Legendary belirdi'),tl('{0} 75 saniye sonra kaçacak',tl(e.d[0])));snd('big')}else spawn(f.k,f.x,f.y,f.f)}}
+ G.fx=G.fx.filter(f=>f.a<f.T);for(const f of G.fl)f.a+=dt;G.fl=G.fl.filter(f=>f.a<.85)}
+
+/* ============ DRAW ============ */
+const put=(s,x,y,fx=1,fl=0,sx=1,sy=1,rot=0)=>{X.save();X.translate(x,y);if(rot)X.rotate(rot);X.scale(fx*sx,sy);X.drawImage(fl?s.f:s.c,-s.w/2,-s.h+s.o,s.w,s.h);X.restore()};
+const shad=(x,y,r)=>{X.fillStyle='#02080a55';X.beginPath();X.ellipse(x,y,r,r*.42,0,0,TAU);X.fill()};
+function bolt(x,y,c,a){X.globalAlpha=1-a;for(const[w,k]of[[9,c],[3,'#fff']]){X.strokeStyle=k;X.lineWidth=w*(1-a*.5);X.beginPath();let px=x,py=y;X.moveTo(px,py);for(let i=1;i<9;i++){px=x+Math.sin(i*7.300+x)*13;py=y-i*46;X.lineTo(px,py)}X.stroke()}X.globalAlpha=1}
+function blade(len,col,big){X.shadowBlur=0;X.fillStyle=col+'44';X.beginPath();X.ellipse(len*.55,0,len*.6,big?11:8,0,0,TAU);X.fill();X.fillStyle='#e9f4f4';X.beginPath();X.moveTo(6,-3.600);X.lineTo(len-7,-4.200);X.lineTo(len+3,0);X.lineTo(len-7,4.200);X.lineTo(6,3.600);X.fill();X.strokeStyle='#0a1311';X.lineWidth=1.500;X.stroke();X.fillStyle=col;X.fillRect(8,-1,len-14,2);X.fillStyle='#c9983a';X.fillRect(3,-7,4,14);X.fillStyle='#4a2f22';X.fillRect(-7,-2.200,10,4.400)}
+function draw(){const r=G.r,R=RG[r],trib=G.mode==='trib';let cx=clamp(G.cam.x,Math.min(VW/2-30,G.W/2),Math.max(G.W-VW/2+30,G.W/2)),cy=clamp(G.cam.y-14,VH/2-150,Math.max(G.Hh-VH/2+130,VH/2-150));if(G.shake){cx+=rnd(-1,1)*G.shake;cy+=rnd(-1,1)*G.shake}
+ const ox=cx-VW/2,oy=cy-VH/2,vis=(o,m=80)=>o.x>ox-m&&o.x<ox+VW+m&&o.y>oy-m&&o.y<oy+VH+m*1.600;X.setTransform(DPR*Z,0,0,DPR*Z,-ox*Z*DPR,-oy*Z*DPR);
+ X.fillStyle=ground(r);X.fillRect(ox,oy,VW,VH);
+ if(!trib){X.lineCap=X.lineJoin='round';for(const[w,a]of[[104,.35],[78,.6]]){X.strokeStyle=R.path;X.globalAlpha=a;X.lineWidth=w;X.beginPath();const p=G.path;X.moveTo(p[0].x,p[0].y+90);X.lineTo(p[0].x,p[0].y);for(let i=1;i<p.length-1;i++)X.quadraticCurveTo(p[i].x,p[i].y,(p[i].x+p[i+1].x)/2,(p[i].y+p[i+1].y)/2);X.lineTo(p.at(-1).x,p.at(-1).y);X.stroke()}X.globalAlpha=1;
+ for(const p of G.po)if(vis(p)){X.globalAlpha=p.T<1?p.T:1;X.fillStyle='#06100e66';X.beginPath();X.ellipse(p.x,p.y+3,p.r+5,p.r*.62+4,0,0,TAU);X.fill();X.fillStyle=R.pool||'#ff7a2a';X.beginPath();X.ellipse(p.x,p.y,p.r,p.r*.62,0,0,TAU);X.fill();X.fillStyle='#ffffff40';for(let i=0;i<3;i++){const q=(G.t*.5+i*.33+p.k)%1;X.beginPath();X.arc(p.x+Math.sin(i*2.500+p.k)*p.r*.55,p.y+Math.cos(i*2+p.k)*p.r*.3,2+q*6,0,TAU);X.fill()}X.globalAlpha=1}}
+ else{X.fillStyle='#070d1cb0';X.fillRect(ox,oy,VW,VH);X.strokeStyle='#cfe0ffaa';X.lineWidth=3;X.setLineDash([14,10]);X.beginPath();X.arc(G.W/2,G.Hh/2,196,0,TAU);X.stroke();X.setLineDash([])}
+ for(const f of G.fx)if(f.t==='altar'&&vis(f)&&!trib){X.strokeStyle='#ffe9b0';X.lineWidth=3;X.globalAlpha=.8;X.beginPath();X.ellipse(f.x,f.y,40,24,0,0,TAU);X.stroke();X.globalAlpha=1;txt(tm((f.until-Date.now())/1e3),f.x,f.y+6,20,'#fff');txt(tl(KIND[f.k].t),f.x,f.y-32,14,'#ffe9b0')}
+ for(const t of G.te){const k=clamp(t.a/t.T,0,1);if(t.me){if(t.sword&&k>.55){const q=(k-.55)/.45;X.save();X.translate(t.x,t.y-(1-q)*260);X.rotate(PI/2);blade(44,CS);X.restore()}continue}X.fillStyle='#ff3a2a38';X.beginPath();X.ellipse(t.x,t.y,t.r,t.r*.8,0,0,TAU);X.fill();X.strokeStyle='#ff6a4a';X.lineWidth=2.500;X.stroke();X.fillStyle='#ff4a2a66';X.beginPath();X.ellipse(t.x,t.y,t.r*k,t.r*.8*k,0,0,TAU);X.fill()}
+ for(const e of G.en)if(e.ch?.w>0&&!trib){X.save();X.translate(e.x,e.y);X.rotate(e.ch.a);X.fillStyle='#ff3a2a44';X.fillRect(0,-e.r,235,e.r*2);X.restore()}
+ if(H.vor>0){X.save();X.translate(H.x,H.y);X.scale(1,.6);X.lineWidth=5;for(let i=0;i<4;i++){X.strokeStyle=i%2?CS:'#4fa8b0';X.globalAlpha=.7;X.beginPath();for(let a=0;a<4.500;a+=.25){const q=150-a*30,b=a+i*PI/2+G.t*6;X[a?'lineTo':'moveTo'](Math.cos(b)*q,Math.sin(b)*q)}X.stroke()}X.restore();X.globalAlpha=1}
+ for(const p of G.pk){const b=Math.sin(G.t*4+p.x)*3;shad(p.x,p.y+3,9);const col=p.t==='it'?RAR[p.it.q][1]:p.t==='ar'?'#ffcf5a':p.t==='co'?CK:CT;if(p.t==='it'||p.t==='ar'){const g=X.createLinearGradient(0,p.y-120,0,p.y);g.addColorStop(0,col+'00');g.addColorStop(1,col+'bb');X.fillStyle=g;X.fillRect(p.x-7,p.y-120,14,120)}X.save();X.translate(p.x-11,p.y-22+b);X.scale(.92,.92);const q=ICP[p.t==='it'?SI[p.it.s]:p.t==='ar'?ART[p.n][1]:p.t==='co'?'core':'stone'];X.lineWidth=3.500;X.strokeStyle='#0a1311';X.stroke(q);X.fillStyle=col;X.fill(q,'evenodd');X.restore()}
+ const L=[];if(!trib){for(const d of G.dc)if(vis(d,120))L.push([d.y,0,d]);for(const e of G.en)if(vis(e,120))L.push([e.y,1,e]);if(vis(G.gate,160))L.push([G.gate.y,2])}L.push([H.y,3]);L.sort((a,b)=>a[0]-b[0]);
+ for(const[,k,o]of L){if(k===0){const s=deco(o.n,r);shad(o.x,o.y,s.w*.3);const hide=o.y>H.y&&o.y-H.y<95&&Math.abs(o.x-H.x)<38;if(hide)X.globalAlpha=.5;put(s,o.x,o.y);X.globalAlpha=1}else if(k===1)dFoe(o);else if(k===2)dGate();else dHero()}
+ for(const p of G.pj){if(p.me){X.save();X.translate(p.x,p.y);X.rotate(p.an);X.globalAlpha=clamp((p.T-p.a)*4,0,1);X.fillStyle=CS;X.beginPath();X.moveTo(-6,-38);X.quadraticCurveTo(34,0,-6,38);X.quadraticCurveTo(12,0,-6,-38);X.fill();X.fillStyle='#fff';X.beginPath();X.moveTo(-2,-26);X.quadraticCurveTo(28,0,-2,26);X.quadraticCurveTo(14,0,-2,-26);X.fill();X.restore();X.globalAlpha=1}else{shad(p.x,p.y+p.gy,p.r);X.fillStyle=p.c+'55';X.beginPath();X.arc(p.x,p.y,p.r*1.900,0,TAU);X.fill();X.fillStyle='#0a1311';X.beginPath();X.arc(p.x,p.y,p.r+1.500,0,TAU);X.fill();X.fillStyle=p.c;X.beginPath();X.arc(p.x,p.y,p.r,0,TAU);X.fill();X.fillStyle='#fff';X.beginPath();X.arc(p.x-1,p.y-1,p.r*.45,0,TAU);X.fill()}}
+ for(const s of G.so){X.fillStyle=CS+'44';X.beginPath();X.arc(s.x,s.y,9,0,TAU);X.fill();X.fillStyle=CS;X.beginPath();const a=Math.atan2(s.vy,s.vx);X.ellipse(s.x,s.y,6.500,3.600,a,0,TAU);X.fill();X.fillStyle='#fff';X.beginPath();X.arc(s.x,s.y,2,0,TAU);X.fill()}
+ for(const f of G.fx){if(f.a<0)continue;const k=f.a/f.T;if(f.t==='p'){X.globalAlpha=1-k;X.fillStyle=f.c;X.beginPath();X.arc(f.x,f.y,f.r*(1-k*.6),0,TAU);X.fill();X.globalAlpha=1}else if(f.t==='ring'){X.globalAlpha=1-k;X.strokeStyle=f.c;X.lineWidth=5*(1-k)+1;X.beginPath();X.ellipse(f.x,f.y,f.r*(.3+k*.7),f.r*(.3+k*.7)*.62,0,0,TAU);X.stroke();X.globalAlpha=1}else if(f.t==='bolt')bolt(f.x,f.y,f.c||CS,k);else if(f.t==='in'){X.globalAlpha=k<.5?k*2:(1-k)*2;X.fillStyle=CS;const q=1-k*k;X.beginPath();X.arc(H.x+(f.x-H.x)*q,H.y-20+(f.y-H.y+20)*q,2.600,0,TAU);X.fill();X.globalAlpha=1}}
+ /* darkness */
+ const[dc,da]=trib?['#02040c',.75]:R.dark,dx=H.x,dy=H.y-20,g=X.createRadialGradient(dx,dy,90,dx,dy,Math.max(VW,VH)*.62);const hx=v=>Math.round(clamp(v,0,1)*255).toString(16).padStart(2,'0');g.addColorStop(0,dc+'00');g.addColorStop(.45,dc+hx(da*.45));g.addColorStop(1,dc+hx(da));X.fillStyle=g;X.fillRect(ox,oy,VW,VH);
+ X.setTransform(DPR*Z,0,0,DPR*Z,0,0);amb(R.amb,ox,oy);X.setTransform(DPR*Z,0,0,DPR*Z,-ox*Z*DPR,-oy*Z*DPR);
+ for(const f of G.fl){const k=f.a/.85;X.globalAlpha=k>.6?(1-k)/.4:1;txt(f.s,f.x,f.y-k*30,f.z*(k<.12?.7+k*2.500+.1:1),f.c);X.globalAlpha=1}
+ X.setTransform(DPR*Z,0,0,DPR*Z,0,0);if(G.run&&!trib)arrows(ox,oy);
+ if(trib){txt(tl('Hayatta kal: {0}',Math.ceil(G.trib.T-G.trib.t)),VW/2,VH*.27,24,'#fff')}
+ if(J.on){const x=J.x/Z,y=J.y/Z;X.fillStyle='#ffffff1c';X.strokeStyle='#ffffff66';X.lineWidth=2;X.beginPath();X.arc(x,y,46,0,TAU);X.fill();X.stroke();X.fillStyle='#ffffffb0';X.beginPath();X.arc(x+J.dx*46,y+J.dy*46,19,0,TAU);X.fill()}
+ else if(G.run&&!P.tut){const k=(G.t*.6)%1,x=VW/2+Math.sin(k*TAU)*36,y=VH-120;X.fillStyle='#ffffff22';X.beginPath();X.arc(VW/2,y,46,0,TAU);X.fill();X.fillStyle='#ffffffcc';X.beginPath();X.arc(x,y,17,0,TAU);X.fill();txt(tl('Boş yere dokun ve sürükle'),VW/2,y+78,18,'#fff')}}
+const ICP={};for(const k in IC)ICP[k]=new Path2D(IC[k]);
+function txt(s,x,y,z,c,a='center'){X.font=`800 ${z}px "Nunito","Noto Sans Armenian",sans-serif`;X.textAlign=a;X.lineWidth=z*.22;X.lineJoin='round';X.strokeStyle='#07100ee0';X.strokeText(s,x,y);X.fillStyle=c;X.fillText(s,x,y)}
+function dFoe(e){const op=e.d[5],k=(e.wk%2)<1?0:1,fly=op.y?14+Math.sin(G.t*4+e.wk)*4:0,s=spr(e.d[1],e.d,k,e.s),bob=op.y?0:Math.abs(Math.sin(e.wk*PI))*(e.mv?3:1),b=clamp(1-e.born/.4,.05,1);
+ if(e.k!=='n'){const p=1+Math.sin(G.t*5)*.08;X.fillStyle=(e.k==='l'?'#ffd95a':e.k==='g'?'#ffe9b0':e.d[4])+'3a';X.beginPath();X.ellipse(e.x,e.y,e.r*1.900*p,e.r*1.050*p,0,0,TAU);X.fill()}
+ shad(e.x,e.y,e.r*(op.y?.9:1.250));const w=e.wu>0?-.12*e.fc:e.lg>0?.2*e.fc:0,lx=e.lg>0?e.fc*8:0;put(s,e.x+lx,e.y-fly-bob,e.fc,e.fl>.04,(e.wu>0?1.080:1)*b,(e.wu>0?.92:1)*b,w);
+ if(!G.run)return;const top=e.y-fly-(s.h-s.o)*.96-6;if(e.k!=='b'&&(e.hp<e.mhp||e.k!=='n'||e.ag)){const W=e.k==='n'?30:58;X.fillStyle='#07100ed0';X.fillRect(e.x-W/2-1,top-1,W+2,6);X.fillStyle=e.k==='n'?'#e8553f':'#ff8a3a';X.fillRect(e.x-W/2,top,W*clamp(e.hp/e.mhp,0,1),4);if(e.sh>0){X.fillStyle='#ffe2a0';X.fillRect(e.x-W/2,top-4,W*e.sh/e.ms,3)}}
+ const dg=e.ce-P.C;txt((e.k==='n'?'':tl(KIND[e.k].t)+' ')+tl('Sv.{0}',e.lv),e.x,top-7,e.k==='n'?12:14,dg>2?'#ff8a78':e.k==='l'?'#ffe07a':'#eef6ee')}
+function dGate(){const{x,y}=G.gate,op=G.i<P.max,c=op?'#74e3bb':'#d9432e';shad(x,y+4,80);X.fillStyle=c+(op?'70':'40');X.fillRect(x-46,y-88,92,88);for(let i=0;i<5;i++){X.strokeStyle=c;X.globalAlpha=.7;X.lineWidth=2;X.beginPath();const q=(G.t*.4+i/5)%1;if(op){X.ellipse(x,y-44,44*q,42*q,0,0,TAU)}else{X.moveTo(x-46,y-88+i*20);X.lineTo(x+46,y-78+i*20)}X.stroke()}X.globalAlpha=1;
+ X.strokeStyle='#0a1311';X.lineWidth=2.500;const bx=(a,b,w,h,f)=>{X.fillStyle=f;X.fillRect(a,b,w,h);X.strokeRect(a,b,w,h)};bx(x-58,y-104,13,106,'#8a2a20');bx(x+45,y-104,13,106,'#8a2a20');bx(x-64,y-6,25,11,'#77827a');bx(x+39,y-6,25,11,'#77827a');bx(x-66,y-102,132,11,'#a83426');X.fillStyle='#214f43';X.beginPath();X.moveTo(x-88,y-112);X.quadraticCurveTo(x-62,y-116,x-54,y-136);X.lineTo(x+54,y-136);X.quadraticCurveTo(x+62,y-116,x+88,y-112);X.quadraticCurveTo(x,y-124,x-88,y-112);X.fill();X.stroke();txt(op?(rgn(G.i+1)+1)+'-'+(sub(G.i+1)+1):tl('Kapalı'),x,y-40,19,'#fff')}
+function dHero(){const r=T.realm||0,col=REALM[r][2],trib=G.mode==='trib';if(H.dead)return;const p=1+Math.sin(G.t*3)*.07;X.fillStyle=col+'30';X.beginPath();X.ellipse(H.x,H.y,(24+r*2.500)*p,(12+r*1.300)*p,0,0,TAU);X.fill();if(r>0){X.strokeStyle=col+'99';X.lineWidth=1.600;X.beginPath();X.ellipse(H.x,H.y,(27+r*2.500)*p,(14+r*1.300)*p,0,0,TAU);X.stroke()}
+ shad(H.x,H.y,16);const mv=H.idle<.05,sit=H.med,fr=sit?2:mv?(H.walk%2<1?0:1):0,lift=sit?10+Math.sin(G.t*2)*3:mv?Math.abs(Math.sin(H.walk*PI))*3:Math.sin(G.t*2.500)*.7,len=30+r*3.500+(P.eq[0]?P.eq[0].q*1.500:0);
+ const drawS=()=>{X.save();if(sit){X.translate(H.x-19,H.y-34-lift+6);X.rotate(-PI/2)}else if(H.sw>0){const q=1-H.sw;X.translate(H.x+Math.cos(H.ang)*9,H.y-22-lift+Math.sin(H.ang)*7);X.rotate(H.ang+H.sd*(1.500-q*3))}else{X.translate(H.x+H.f*13,H.y-21-lift);X.rotate(H.f>0?-1.050:-PI+1.050)}blade(len,col,r>4);X.restore()};
+ const bk=H.sw>0&&Math.sin(H.ang)<-.2;if(bk||sit)drawS();if(H.inv>0&&(G.t*12|0)%2)X.globalAlpha=.5;put(hero(r,fr),H.x,H.y-lift,H.f,H.fl>.05,1,1,mv?H.f*.05:0);X.globalAlpha=1;if(!bk&&!sit)drawS();
+ if(H.sw>0){const q=1-H.sw,R2=T.range+8,a0=H.ang-H.sd*-1.350,a1=H.ang+H.sd*(1.350-q*2.900);X.globalAlpha=H.sw*.85;X.fillStyle=col;X.save();X.translate(H.x,H.y-14);X.beginPath();X.arc(0,0,R2,a0,a1,H.sd>0);X.arc(Math.cos(H.ang)*-14,Math.sin(H.ang)*-14,R2*.8,a1,a0,H.sd<0);X.fill();X.strokeStyle='#fff';X.lineWidth=2.500;X.beginPath();X.arc(0,0,R2-2,a0,a1,H.sd>0);X.stroke();X.restore();X.globalAlpha=1}
+ if(H.orb>0)for(let i=0;i<4;i++){const a=G.t*5+i*PI/2;X.save();X.translate(H.x+Math.cos(a)*78,H.y-14+Math.sin(a)*52);X.rotate(a+PI/2);X.scale(.85,.85);blade(38,CS);X.restore()}
+ if(H.sh>0){X.fillStyle='#74e3bb33';X.strokeStyle='#a8ffe0';X.lineWidth=2.500;X.beginPath();X.ellipse(H.x,H.y-24,32,38,0,0,TAU);X.fill();X.stroke()}
+ if(sit)txt(tl('Meditasyon'),H.x,H.y-92,15,CS)}
+function amb([c,k],ox,oy){X.fillStyle=c;for(const a of G.am){let x=a.x,y=a.y,r=1.600*a.s,al=.7;const t=G.t;if(k==='snow'){y+=t*45*a.s;x+=Math.sin(t+a.a)*14;r=2*a.s}else if(k==='ember'||k==='spore'){y-=t*(k==='ember'?38:14)*a.s;x+=Math.sin(t*1.500+a.a)*12;al=.5+.4*Math.sin(t*4+a.a)}else if(k==='petal'){y+=t*24*a.s;x+=t*16;r=2.400*a.s}else if(k==='void'){y-=t*10;al=.4+.4*Math.sin(t*2+a.a);r=2.200*a.s}else if(k==='fly'){x+=Math.sin(t*.7+a.a)*30;y+=Math.cos(t*.5+a.a)*22;al=.35+.6*Math.sin(t*2.500+a.a)}else{x+=t*18*a.s;al=.35}
+ x=(((x-ox*.9)%VW)+VW)%VW;y=(((y-oy*.9)%VH)+VH)%VH;if(al<=0)continue;X.globalAlpha=al*.35;X.beginPath();X.arc(x,y,r*2.400,0,TAU);X.fill();X.globalAlpha=al;X.beginPath();X.arc(x,y,r,0,TAU);X.fill()}X.globalAlpha=1}
+function arrows(ox,oy){const A=[],B=[];if(G.i<P.max&&!G.boss?.ag)A.push([G.gate.x,G.gate.y-30,'#74e3bb','Kapı']);for(const e of G.en)if(e.k!=='n'&&e.k!=='e')A.push([e.x,e.y-30,e.k==='l'?'#ffd95a':'#ff7a5a',e.k==='b'?'Boss':e.k==='g'?'Muhafız':e.k==='l'?'Legendary':'Mini boss']);
+ for(const[x,y,c,n]of A){const sx=x-ox,sy=y-oy;if(sx>10&&sx<VW-10&&sy>120&&sy<VH-20)continue;const cx=VW/2,cy=VH/2+20,a=Math.atan2(sy-cy,sx-cx),k=Math.min((VW/2-84)/Math.abs(Math.cos(a)||1e-6),(VH/2-(Math.sin(a)<0?205:70))/Math.abs(Math.sin(a)||1e-6)),px=cx+Math.cos(a)*k,py=cy+Math.sin(a)*k+B.filter(b=>Math.abs(b-(cx+Math.cos(a)*k))<74).length*46;B.push(px);X.save();X.translate(px,py);X.rotate(a);X.fillStyle=c;X.strokeStyle='#07100e';X.lineWidth=3;X.beginPath();X.moveTo(15,0);X.lineTo(-8,-11);X.lineTo(-3,0);X.lineTo(-8,11);X.closePath();X.stroke();X.fill();X.restore();txt(tl(n),px,py+(Math.sin(a)<0?28:-18),14,c)}}
+
+/* ============ SOUND ============ */
+let AC=null,mg=null,nextN=0,lastS={};
+function audio(){if(AC)return;try{AC=new(window.AudioContext||window.webkitAudioContext)();mg=AC.createGain();mg.gain.value=.5;const c=AC.createDynamicsCompressor();mg.connect(c);c.connect(AC.destination)}catch{AC=null}}
+function tone(f,d,v,ty='sine',f2,at=0){if(!AC)return;const t=AC.currentTime+at,o=AC.createOscillator(),g=AC.createGain();o.type=ty;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.0008,t+d);o.connect(g);g.connect(mg);o.start(t);o.stop(t+d+.02)}
+let nb;function noise(d,v,f,q=1){if(!AC)return;if(!nb){nb=AC.createBuffer(1,AC.sampleRate*.5,AC.sampleRate);const a=nb.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1}const s=AC.createBufferSource(),b=AC.createBiquadFilter(),g=AC.createGain(),t=AC.currentTime;s.buffer=nb;b.type='bandpass';b.frequency.setValueAtTime(f,t);b.frequency.exponentialRampToValueAtTime(f*.4,t+d);b.Q.value=q;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(b);b.connect(g);g.connect(mg);s.start(t);s.stop(t+d)}
+function snd(k){if(!AC||!P.set.snd||AC.state!=='running'||fast)return;const n=performance.now();if(n-(lastS[k]||0)<70)return;lastS[k]=n;({swing(){noise(.13,.12,2600,1.500)},hit(){noise(.09,.28,900);tone(170,.09,.16,'square',70)},kill(){tone(420,.2,.13,'triangle',110);noise(.16,.14,600)},big(){tone(95,.7,.4,'sawtooth',38);noise(.5,.3,300)},hurt(){tone(210,.14,.2,'square',90)},soul(){tone(880,.22,.07,'sine',1320)},pick(){tone(990,.1,.1);tone(1480,.18,.1,'sine',0,.07)},skill(){tone(300,.35,.12,'sawtooth',1100);noise(.3,.12,3000)},up(){[523,659,784].forEach((f,i)=>tone(f,.35,.12,'triangle',0,i*.07))},gate(){[392,523,659,784].forEach((f,i)=>tone(f,.5,.12,'triangle',0,i*.1))},break(){[262,392,523,659,784,1047].forEach((f,i)=>tone(f,1,.14,'triangle',0,i*.09));noise(.5,.2,1500)},die(){tone(300,1.100,.25,'sawtooth',45)},no(){tone(150,.12,.1,'square')}})[k]?.()}
+function music(){if(!AC||!P.set.mus||AC.state!=='running'||AC.currentTime<nextN)return;const sc=[0,3,5,7,10,12,15,17],b=[220,196,247,174.600,185,220,155.600,261.600][G.r],f=b*Math.pow(2,pick(sc)/12);tone(f,2.200,.055,'triangle');tone(f*2,1.100,.018);if(Math.random()<.3)tone(b/2,3.500,.05);if(Math.random()<.25)tone(f*Math.pow(2,2/12),1.500,.035,'triangle',0,.16);nextN=AC.currentTime+pick([.42,.42,.84,.84,1.260,1.700])}
+
+/* ============ UI ============ */
+const UI={dirty:1,p:null,tab:0,sel:0,nw:0},hud=$('hud');let feedT;
+let tap=0;function feed(h){if(fast)return;const f=$(UI.p&&tap?'toast':'feed'),d=document.createElement('div');d.innerHTML=h;f.append(d);while(f.children.length>3)f.firstChild.remove();setTimeout(()=>d.remove(),2600)}
+let banT;function banner(a,b){if(fast)return;const e=$('ban');e.hidden=true;void e.offsetWidth;e.innerHTML=`<h2>${a}</h2><p>${b||''}</p>`;e.hidden=false;clearTimeout(banT);banT=setTimeout(()=>e.hidden=true,2400)}
+$('gear').innerHTML=ic('gear');$('x').innerHTML=ic('x');
+const menuUp=()=>$('menu').innerHTML=[['realm','lotus','Âlem'],['bag','bag','Çanta'],['shop','shop','Mağaza'],['map','map','Dünya']].map(m=>`<button data-p="${m[0]}" id="m-${m[0]}">${ic(m[1])}${tl(m[2])}</button>`).join('')+`<button id="auto" aria-pressed="false">${ic('auto')}${tl('Oto')}</button>`;menuUp();
+const canUp=()=>P.C<89&&P.en>=cost(P.C)&&(P.C%9<8||P.bo[P.C/9|0]);
+const setT=(e,v)=>{if(e._v!==v){e._v=v;e.textContent=v}};
+const E={};for(const i of['sealc','seall','hpi','hpt','qii','qit','soi','res','fxs','boss','stage','sk'])E[i]=$(i);
+const stTx=E.stage.children[0],obTx=E.stage.children[1];
+function hudUp(){setT(E.sealc,REALM[T.realm][1]);setT(E.seall,String(P.C%9+1));E.hpi.style.transform=`scaleX(${clamp(H.hp/T.hp,0,1)})`;setT(E.hpt,fmt(Math.max(0,H.hp))+' / '+fmt(T.hp));E.qii.style.transform=`scaleX(${clamp(H.qi/T.mq,0,1)})`;setT(E.qit,tl('Qi')+' '+(H.qi|0)+' / '+T.mq);E.soi.style.transform=`scaleX(${P.C<89?clamp(P.en/cost(P.C),0,1):1})`;
+ const h=`<span>${ic('soul',CS)}${fmt(P.en)}${P.C<89?' / '+fmt(cost(P.C)):''}</span><span>${ic('stone',CT)}${fmt(P.st)}</span><span>${ic('core',CK)}${fmt(P.co)}</span><span>${ic('pill','#8affa0')}${P.pill}</span>`;if(E.res._v!==h){E.res._v=h;E.res.innerHTML=h}
+ setT(stTx,`${G.r+1}-${sub(G.i)+1} ${tl(RG[G.r].n)}`);setT(obTx,objective());
+ const s=H.st,f=[['poison','Zehir','#a8e04a'],['slow','Yavaş','#8ad8ff'],['curse','Lanet','#ff7a9a'],['burn','Yanık','#ff9a4a']].filter(q=>s[q[0]]>0).map(q=>`<span style="color:${q[2]}">${tl(q[1])}</span>`).join('')+(buff('rage')?`<span style="color:#ff9a6b">${tl('Öfke {0}',tm((P.buf.rage-Date.now())/1e3))}</span>`:'')+(buff('luck')?`<span style="color:#8affa0">${tl('Şans {0}',tm((P.buf.luck-Date.now())/1e3))}</span>`:'');if(E.fxs._v!==f){E.fxs._v=f;E.fxs.innerHTML=f}
+ const b=G.boss&&G.boss.ag&&G.mode==='play'?G.boss:null;E.boss.hidden=!b;E.stage.hidden=!!b;if(b){setT(E.boss.children[0],b.sh>0?tl('{0} (zırhlı)',tl(b.d[0])):tl(b.d[0]));E.boss.children[1].children[0].style.transform=`scaleX(${clamp(b.hp/b.mhp,0,1)})`}
+ const sg=P.tk.map(v=>v?1:0).join('');if(E.sk._v!==sg){E.sk._v=sg;E.sk.innerHTML=SK.map((k,j)=>P.tk[j]?`<button data-c="${j}" aria-label="${tl(k[0])}">${ic(k[1],CS)}<i></i><b></b></button>`:'').join('')}
+ for(const b of E.sk.children){const j=+b.dataset.c,m=SK[j][3]*(T.art(7)?.75:1);b.children[1].style.transform=`scaleY(${H.cd[j]/m})`;setT(b.children[2],H.cd[j]>0?String(Math.ceil(H.cd[j])):'');b.classList.toggle('low',H.qi<SK[j][4])}
+ $('m-realm').classList.toggle('dot',canUp()||SK.some((k,j)=>!P.tk[j]&&P.C>=k[2]&&P.co>=k[7]));$('m-bag').classList.toggle('dot',!!UI.nw);$('auto').classList.toggle('on',!!P.auto);$('auto').setAttribute('aria-pressed',!!P.auto)}
+function openSheet(p){if(H.dead||G.mode==='trib')return;UI.p=p;UI.tab=0;UI.sel=0;if(p==='bag')UI.nw=0;$('sheet').hidden=false;J.on=0;J.dx=J.dy=0;render(1)}
+function closeSheet(){UI.p=null;$('sheet').hidden=true}
+const cur=(k,n)=>ic(k==='st'?'stone':'core',k==='st'?CT:CK)+' '+fmt(n);
+const PAGES={
+realm:['Âlem',['Âlem','Eğitim','Teknikler'],()=>[pgRealm,pgTrain,pgTech][UI.tab]()],
+bag:['Çanta',0,pgBag],shop:['Mağaza',0,pgShop],map:['Dünya',['Bölgeler','Düşme şansı'],()=>UI.tab?pgDrop():pgMap()],set:['Ayarlar',0,pgSet]};
+function render(top){if(!UI.p)return;const[t,tabs,fn]=PAGES[UI.p],b=$('sb'),y=b.scrollTop;$('sh').children[0].textContent=tl(t);$('tabs').hidden=!tabs;$('tabs').innerHTML=tabs?tabs.map((n,i)=>`<button data-t="${i}" class="${i===UI.tab?'on':''}">${tl(n)}</button>`).join(''):'';const h=fn();if(top||h!==UI.h){const a=b.contains(document.activeElement)&&document.activeElement.dataset;UI.h=h;b.innerHTML=h;b.scrollTop=top?0:y;if(a&&a.a)[...b.querySelectorAll('[data-a]')].find(e=>e.dataset.a===a.a&&e.dataset.v===a.v)?.focus({preventScroll:true})}}
+/* live numbers in an open menu; never while a finger is down or the list is scrolling, and not in settings (save code field) */
+let touchT=0,held=0;for(const t of['pointerdown','pointerup','pointercancel'])addEventListener(t,()=>{held=t==='pointerdown';touchT=performance.now()},true);$('sb').addEventListener('scroll',()=>touchT=performance.now(),{passive:true});
+function live(){if(UI.p&&UI.p!=='set'&&!held&&performance.now()-touchT>500)render()}
+function pgRealm(){const r=P.C/9|0,m=P.C%9,[n0,ch,col]=REALM[r],n=tl(n0),c=cost(P.C),mx=P.C>=89,br=m===8&&!mx,bn=r<9?tl(r===8?RG[7].b2[0]:RG[r].bo[0]):'',ok=!br||P.bo[r];const pt=i=>{const a=PI*(1-i*.125);return[180+Math.cos(a)*148,208-Math.sin(a)*172]};
+ let s=`<svg viewBox="0 0 360 236" role="img" aria-label="${tl('{0}, {1}. kat',n,m+1)}"><path d="M0 236V178Q40 130 74 168Q104 116 142 160Q182 104 220 158Q262 120 292 166Q326 134 360 172V236Z" fill="#173c33"/><path d="M0 236V206Q60 176 110 204Q180 172 250 206Q310 180 360 204V236Z" fill="#1f5043"/><path d="${Array.from({length:9},(_,i)=>(i?'L':'M')+pt(i).map(v=>v.toFixed(1))).join('')}" fill="none" stroke="#2f6153" stroke-width="3"/>${Array.from({length:9},(_,i)=>{const[x,y]=pt(i);return`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${i===m?13:10}" fill="${i<=m?col:'#133029'}" stroke="${i<=m?'#fff':'#2f6153'}" stroke-width="2"/><text x="${x.toFixed(1)}" y="${(y+4.500).toFixed(1)}" text-anchor="middle" font-size="13" font-weight="800" fill="${i<=m?'#0b1a17':'#a3c2b5'}">${i+1}</text>`}).join('')}<circle cx="180" cy="146" r="54" fill="${col}" opacity=".16"/><rect x="142" y="108" width="76" height="76" rx="16" fill="#d9432e"/><rect x="147" y="113" width="66" height="66" rx="12" fill="none" stroke="#fff3e2" stroke-width="2"/><text x="180" y="163" text-anchor="middle" font-size="46" font-family="serif" font-weight="700" fill="#fff3e2">${ch}</text></svg>`;
+ const nx=S(P.C+1)/S(P.C)-1;
+ return`<div id="orb">${s}</div><h3 style="text-align:center;font-size:24px;margin:8px 0 10px">${tl('{0}, {1}. kat',n,m+1)}</h3><div class="bar" style="height:26px"><i style="background:linear-gradient(#7fe0d2,#2f8f86);transform:scaleX(${mx?1:clamp(P.en/c,0,1)})"></i><span style="line-height:26px;font-size:15px">${mx?tl('Zirvedesin'):tl('{0} / {1} Soul Energy',fmt(P.en),fmt(c))}</span></div>
+ ${br?`<p style="text-align:center;font-weight:700;color:${ok?'var(--jade)':'#ff9a86'}">${ok?tl('{0} yenildi. Yıldırım sınavına girebilirsin.',bn):tl("Âlem atlamak için {0} boss'u {1} yenilmeli.",tl(RG[r===8?7:r].n),bn)}</p>`:''}
+ <button class="btn ${br?'r':''}" data-a="${br?'break':'up'}" ${mx||P.en<c||!ok?'disabled':''} style="margin-top:12px">${mx?tl('Ölümsüzlük tamam'):br?tl('Breakthrough: {0}',tl(REALM[r+1][0])):tl('Cultivate: güç +{0}',pct(nx*100))}</button>
+ <div class="stat"><div>${tl('Saldırı')}<b>${fmt(T.atk)}</b></div><div>${tl('Can')}<b>${fmt(T.hp)}</b></div><div>${tl('Savunma')}<b>${fmt(T.def)}</b></div><div>${tl('Ruh hasarı')}<b>+${pct(T.soul)}</b></div><div>${tl('Kritik')}<b>${pct(T.crit)}</b></div><div>${tl('Meditasyon')}<b>${tl('{0}/sn',fmt(medRate()))}</b></div></div>
+ <p class="mu">${tl('Yuttuğun {0} ruh sana kalıcı +{1} saldırı ve +{2} can verdi.',fmt(P.kills),fmt(P.da),fmt(P.dh))}</p><h3>${tl('Ölümsüzlük yolu')}</h3>${REALM.map((q,i)=>`<div class="row"><div class="ico" style="background:${i<=r?'#d9432e':'#17352d'};font:700 25px serif;color:${i<=r?'#fff3e2':'#6d9385'}">${q[1]}</div><div><b>${tl(q[0])}</b><small>${i===0?tl('Başlangıç'):tl('Boss: {0}',tl(i===9?RG[7].b2[0]:RG[i-1].bo[0]))}</small></div><small style="font-weight:800">${i<r?tl('Aşıldı'):i===r?tl('Şimdi'):''}</small></div>`).join('')}`}
+const trC=l=>Math.round(8*Math.pow(l+1,1.600)),trMax=()=>(T.realm+1)*10;
+function pgTrain(){return`<p class="mu">${tl('Eğitimler Spirit Stone ister. Bu âlemde üst sınır {0}. seviye.',trMax())}</p>`+TR.map(t=>{const l=P.tr[t[0]],c=trC(l),f=l>=trMax();return`<div class="row"><div class="ico">${ic(t[2],CS)}</div><div><b>${tl(t[1])} ${l}</b><small>${tl(t[3])}</small></div><button class="btn" data-a="tr" data-v="${t[0]}" ${f||P.st<c?'disabled':''}>${f?tl('Sınırda'):cur('st',c)}</button></div>`}).join('')+`<h3>${tl('Meditasyon')}</h3><p>${tl('Etrafta düşman yokken durursan karakterin kendiliğinden meditasyona oturur. Can ve Qi hızla dolar, saniyede {0} Soul Energy gelir. Oyun kapalıyken 8 saate kadar bunun üçte biri birikir.',fmt(medRate()))}</p>`}
+const tkC=l=>l+1;
+function pgTech(){return`<p class="mu">${tl('Teknikler Monster Core ile öğrenilir ve güçlenir. Hepsi ruh hasarı verir, zırhı deler.')}</p>`+SK.map((k,j)=>{const l=P.tk[j],lk=P.C<k[2],c=l?tkC(l):k[7];return`<div class="row"><div class="ico">${ic(lk?'lock':k[1],lk?'#6d9385':CS)}</div><div><b>${tl(k[0])}${l?' '+l:''}</b><small>${tl(k[6])}${LG==='hy'?'։':'.'} ${tl('{0} Qi, {1} sn.',k[4],k[3])}</small>${lk?`<small style="color:#ffb39f">${tl('{0} {1}. katta açılır',tl(REALM[k[2]/9|0][0]),k[2]%9+1)}</small>`:''}</div><button class="btn" data-a="tk" data-v="${j}" ${lk||P.co<c?'disabled':''}>${l?'':tl('Öğren')+'<br>'}${c?cur('co',c):tl('Bedava')}</button></div>`}).join('')}
+const itB=(i,a,ex='')=>i?`<button class="it ${UI.sel===i.id?'sel':''}" style="--q:${RAR[i.q][1]}" data-a="${a}" data-v="${i.id}" aria-label="${tl(RAR[i.q][0])} ${itName(i)}">${ic(SI[i.s])}${ex}<em>${i.p?'+'+i.p:''}</em></button>`:'';
+function lines(i){const m=itMain(i),N={atk:'Saldırı',hp:'Can',def:'Savunma',crit:'Kritik şansı',soul:'Ruh hasarı'};return[...Object.entries(m).map(([k,v])=>tl(N[k])+' +'+(k==='crit'||k==='soul'?pct(v):fmt(v))),...i.af.map(a=>tl(AF[a[0]][0])+' +'+pct(a[1]))].join('<br>')}
+function pgBag(){const all=[...P.eq.filter(Boolean),...P.inv],s=all.find(i=>i.id===UI.sel),on=s&&P.eq[s.s]?.id===s.id;let d='';
+ if(s){const c=P.eq[s.s],df=c&&!on?Math.round((itPow(s)/itPow(c)-1)*100):0;d=`<div class="det" style="--q:${RAR[s.q][1]}"><h3>${itName(s)}</h3><small class="mu">${tl(RAR[s.q][0])}${on?', '+tl('kuşanıldı'):df?`, <b style="color:${df>0?'var(--jade)':'#ff9a86'}">${df>0?'+':'-'}${pc(Math.abs(df))} ${tl('güç')}</b>`:''}</small><p>${lines(s)}</p><div class="bt">${on?'':`<button class="btn" data-a="eq" data-v="${s.id}">${tl('Kuşan')}</button>`}<button class="btn g" data-a="enh" data-v="${s.id}" ${s.p>=15||P.st<upCost(s)?'disabled':''}>${s.p>=15?tl('En üst'):tl('Güçlendir')+'<br>'+tl('{0} taş',fmt(upCost(s)))}</button>${on?'':`<button class="btn g" data-a="sell" data-v="${s.id}">${tl('Sat')}<br>${tl('{0} taş',fmt(sell(s)))}</button>`}</div></div>`}
+ const a=UI.sel<0?-UI.sel-1:-1;if(a>=0&&P.art[a])d=`<div class="det" style="--q:#ffcf5a"><h3>${tl(ART[a][0])}</h3><p>${tl(ART[a][2])}</p><button class="btn" data-a="art" data-v="${a}">${tl(P.ae.includes(a)?'Çıkar':'Kuşan')}</button></div>`;
+ return`<div class="gr eq">${[0,1,2,3].map(k=>P.eq[k]?itB(P.eq[k],'sel'):`<div class="it">${ic(SI[k])}</div>`).join('')}${[0,1].map(k=>{const v=P.ae[k];return v===undefined?`<div class="it">${ic('pearl')}</div>`:`<button class="it" style="--q:#ffcf5a" data-a="sel" data-v="${-v-1}" aria-label="${tl(ART[v][0])}">${ic(ART[v][1])}</button>`}).join('')}</div>
+ ${d}<div class="stat"><div>${tl('Güç')}<b>${fmt(T.pow)}</b></div><div>${tl('Saldırı')}<b>${fmt(T.atk)}</b></div><div>${tl('Can')}<b>${fmt(T.hp)}</b></div></div>
+ <h3>${tl('Eşyalar {0}/40',P.inv.length)}</h3>${P.inv.length?`<div class="gr">${[...P.inv].sort((a,b)=>b.q-a.q||itPow(b)-itPow(a)).map(i=>itB(i,'sel',itPow(i)>itPow(P.eq[i.s])*1.001?'<u>▲</u>':'')).join('')}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px"><button class="btn" data-a="best">${tl('En iyileri kuşan')}</button><button class="btn g" data-a="junk">${tl('Common ve Uncommon sat')}</button></div>`:`<p class="mu">${tl('Henüz eşya yok. Ekipman çok nadir düşer. Her bölgenin 2. aşamasındaki hazine muhafızı kesin ekipman verir.')}</p>`}
+ ${P.art.some(Boolean)?`<h3>${tl("Artifact'ler")}</h3><div class="gr">${ART.map((a,j)=>P.art[j]?`<button class="it ${UI.sel===-j-1?'sel':''}" style="--q:#ffcf5a" data-a="sel" data-v="${-j-1}" aria-label="${tl(a[0])}">${ic(a[1])}<em>${P.ae.includes(j)?tl('takılı'):''}</em></button>`:'').join('')}</div>`:''}`}
+const SHOP=[['pill','pill','Şifa hapı x3','Can %30 altına inince kendiliğinden kullanılır',12],['soul','soul','Ruh hapı','',40],['core','core','Monster Core x2','Teknikler için',45],['rage','fire','Öfke tütsüsü','2 dakika saldırı +%50',25],['luck','clover','Şans tılsımı','5 dakika düşme şansı 3 katı',60],['box','chest','Sisli sandık','Common ile Epic arası bir ekipman',70],['drg','chest','Ejder sandığı','En az Rare, Mythical çıkabilir',420]];
+const price=b=>Math.round(b*stoneV(rgn(P.max)));let stock=[],stockK=0;
+function stk(){const k=Date.now()/3e5|0;if(k!==stockK){stockK=k;const o=Math.random;let s=k%2147483646+1;Math.random=()=>(s=s*16807%2147483647)/2147483647;const id=P.id;stock=[0,1,2].map(()=>mkItem(ce0(P.max)+1,[0,46,36,14,3.700,.3]));Math.random=o;P.id=Math.max(id,P.id);for(const j in P.shop)if(+j.split('-')[0]!==k)delete P.shop[j]}return k}
+const stP=i=>Math.round(26*stoneV(i.ce/9|0)*Math.pow(1+i.q,1.900));
+function pgShop(){const k=stk();return`<p class="mu">${tl('Cebinde {0} Spirit Stone var. Taşlar yalnızca oyunda kazanılır.',fmt(P.st))}</p>${SHOP.map(s=>{const c=price(s[4]);return`<div class="row"><div class="ico">${ic(s[1],s[0]==='drg'?'#ffb03d':CS)}</div><div><b>${tl(s[2])}</b><small>${s[0]==='soul'?tl('+{0} Soul Energy',fmt(soulPill())):tl(s[3])}</small></div><button class="btn" data-a="buy" data-v="${s[0]}" ${P.st<c?'disabled':''}>${cur('st',c)}</button></div>`}).join('')}<h3>${tl('Gezgin tüccar')}</h3><p class="mu">${tl('Tezgâh {0} sonra yenilenir.',tm(300-Date.now()/1e3%300))}</p>${stock.map((i,j)=>{const b=P.shop[k+'-'+j],c=stP(i);return`<div class="row"><div class="ico" style="box-shadow:inset 0 0 0 2px ${RAR[i.q][1]}">${ic(SI[i.s],RAR[i.q][1])}</div><div><b style="color:${RAR[i.q][1]}">${itName(i)}</b><small>${lines(i)}</small></div><button class="btn" data-a="stk" data-v="${j}" ${b||P.st<c?'disabled':''}>${b?tl('Alındı'):cur('st',c)}</button></div>`}).join('')}`}
+const soulPill=()=>12*refE(ce0(P.max))*14;
+function pgMap(){return RG.map((R,r)=>{const b=r*4,n=r===7?5:4,lk=P.max<b;return`<div class="reg ${lk?'lock':''}" style="--rc:${R.c}"><h3>${r+1}. ${tl(R.n)}</h3><small>${tl('Seviye {0}. {1}',R.lv[0]+(r===7?'+':'–'+R.lv[1]),tl(R.d))}</small>${lk?`<small style="font-weight:800">${tl('Kilit: {0} yenilmeli',tl(RG[r-1].bo[0]))}</small>`:`<small>${tl('Boss: {0}',P.bo[r]?tl('{0} (yenildi)',tl(R.bo[0])):tl(R.bo[0]))}</small>`}<div class="sts">${Array.from({length:n},(_,s)=>`<button data-a="go" data-v="${b+s}" class="${G.i===b+s?'on':''}" ${P.max<b+s?'disabled':''}>${r+1}-${s+1}</button>`).join('')}</div></div>`}).join('')+`<p class="mu">${tl("2. aşamada hazine muhafızı, 3. aşamada mini boss, son aşamada bölge boss'u bekler.")}</p>`}
+function pgDrop(){const q=pc;return`<p class="mu">${tl('Şanslar bilerek çok düşük. Kesin ekipman için hazine muhafızını kes, 4 dakikada bir doğar.')}</p><div style="overflow-x:auto"><table><tr>${['Düşman','Ekipman','Artifact','Core','Taş'].map(h=>`<th>${tl(h)}</th>`).join('')}</tr>${[['n','Normal'],['e','Elite'],['g','Muhafız'],['m','Mini boss'],['b','Boss'],['l','Legendary']].map(([k,n])=>`<tr><td>${tl(n)}</td>${DROP[k].slice(0,4).map(v=>`<td>${q(v)}</td>`).join('')}</tr>`).join('')}</table></div><h3>${tl('Nadirlik dağılımı')}</h3><div style="overflow-x:auto"><table><tr>${['Nadirlik','Normal','Muhafız','Boss'].map(h=>`<th>${tl(h)}</th>`).join('')}</tr>${RAR.map((r,i)=>`<tr><td style="color:${r[1]};font-weight:800">${tl(r[0])}</td>${['n','g','b'].map(k=>`<td>${q(DROP[k][4][i])}</td>`).join('')}</tr>`).join('')}</table></div><p class="mu">${tl("Her bölge boss'u ilk yenilişinde kesin ekipman bırakır. Legendary düşmanlar normal canavarların yerine %0,2 ihtimalle doğar ve kesin Legendary veya Mythical verir.")}</p>`}
+const lgBtns=()=>LANGS.map(l=>`<button data-l="${l[0]}" lang="${l[0]}" aria-pressed="${l[0]===LG}" class="${l[0]===LG?'on':''}">${l[1]}</button>`).join('');
+function pgSet(){return`<h3 style="margin-top:4px">${tl('Dil')}</h3><div class="lg" style="max-width:none;margin:0 0 16px">${lgBtns()}</div>`+[['snd','Ses efektleri'],['mus','Müzik'],['ask','Yetenekleri kendiliğinden kullan'],['num','Hasar sayıları'],['shk','Ekran sarsıntısı']].map(s=>`<button class="sw ${P.set[s[0]]?'on':''}" role="switch" aria-checked="${!!P.set[s[0]]}" data-a="set" data-v="${s[0]}">${tl(s[1])}<i></i></button>`).join('')+`<h3>${tl('Kayıt')}</h3><p class="mu">${tl('Oyun bu tarayıcıya kendiliğinden kaydedilir. Başka cihaza taşımak için kodu kopyala, orada yapıştırıp yükle.')}</p><textarea id="code" aria-label="${tl('Kayıt kodu')}" spellcheck="false" placeholder="${tl('Kayıt kodu')}"></textarea><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0"><button class="btn" data-a="exp">${tl('Kodu kopyala')}</button><button class="btn g" data-a="imp">${tl('Kodu yükle')}</button></div><button class="btn g" data-a="wipe">${tl('Baştan başla')}</button>`}
+function modal(h){$('modal').hidden=false;$('modal').firstChild.innerHTML=h;$('modal').querySelector('button')?.focus({preventScroll:true})}
+function equip(it){const o=P.eq[it.s];P.inv=P.inv.filter(i=>i.id!==it.id);if(o)P.inv.push(o);P.eq[it.s]=it}
+function best(){for(const it of[...P.inv])if(itPow(it)>itPow(P.eq[it.s]))equip(it);calc()}
+const ACT={up(){if(!canUp()||P.C%9===8)return;P.en-=cost(P.C);P.C++;calc();H.hp=T.hp;snd('up');G.fx.push({t:'ring',x:H.x,y:H.y,c:REALM[T.realm][2],a:0,T:.7,r:120});const k=SK.find(s=>s[2]===P.C);if(k)feed(tl('Yeni teknik açıldı: {0}',tl(k[0])))},break(){if(canUp()&&P.C%9===8)startTrib()},
+tr(v){const c=trC(P.tr[v]);if(P.st>=c&&P.tr[v]<trMax()){P.st-=c;P.tr[v]++;calc();snd('up')}},tk(v){const l=P.tk[v],c=l?tkC(l):SK[v][7];if(P.C>=SK[v][2]&&P.co>=c){P.co-=c;P.tk[v]++;snd('up');if(!l)feed(tl('{0} öğrenildi',tl(SK[v][0])))}},
+sel(v){UI.sel=UI.sel===+v?0:+v},eq(v){const i=P.inv.find(i=>i.id===+v);if(i){equip(i);calc();snd('up')}},enh(v){const i=[...P.eq,...P.inv].find(i=>i&&i.id===+v);if(i&&i.p<15&&P.st>=upCost(i)){P.st-=upCost(i);i.p++;calc();snd('up')}},sell(v){const i=P.inv.find(i=>i.id===+v);if(i){P.st+=sell(i);P.inv=P.inv.filter(o=>o!==i);UI.sel=0;snd('pick')}},best(){best();snd('up')},junk(){let n=0;P.inv=P.inv.filter(i=>{if(i.q>1||itPow(i)>itPow(P.eq[i.s]))return true;n+=sell(i)});P.st+=n;feed(n?tl('+{0} taş',fmt(n)):tl('Satılacak eşya yok'));snd('pick')},
+art(v){v=+v;if(P.ae.includes(v))P.ae=P.ae.filter(a=>a!==v);else{if(P.ae.length>1)P.ae.shift();P.ae.push(v)}calc();snd('up')},
+buy(v){const s=SHOP.find(s=>s[0]===v),c=price(s[4]);if(P.st<c)return;if((v==='box'||v==='drg')&&P.inv.length>=40){feed(tl('Çanta dolu'));return}P.st-=c;if(v==='pill')P.pill+=3;if(v==='soul')P.en+=soulPill();if(v==='core')P.co+=2;if(v==='rage')P.buf.rage=Math.max(Date.now(),P.buf.rage||0)+12e4;if(v==='luck')P.buf.luck=Math.max(Date.now(),P.buf.luck||0)+3e5;if(v==='box'||v==='drg'){const i=mkItem(ce0(P.max)+1,v==='box'?[40,34,20,6,0,0]:[0,0,62,29,8,1]);P.inv.push(i);feed(`<b style="color:${RAR[i.q][1]}">${tl(RAR[i.q][0])}</b> ${itName(i)}`)}else feed(tl('Alındı'));calc();snd('pick')},
+stk(v){const k=stk(),i=stock[v],c=stP(i);if(P.shop[k+'-'+v]||P.st<c)return;if(P.inv.length>=40){feed(tl('Çanta dolu'));return}P.st-=c;P.shop[k+'-'+v]=1;P.inv.push({...i,id:P.id++,af:i.af.map(a=>[...a])});snd('pick');feed(tl('Alındı'))},
+go(v){v=+v;if(v<=P.max){closeSheet();enter(v)}},set(v){P.set[v]=P.set[v]?0:1},exp(){save();const c=btoa(JSON.stringify(P)),t=$('code');t.value=c;t.select();(navigator.clipboard?.writeText(c)||Promise.reject()).then(()=>{tap=1;feed(tl('Kopyalandı'));tap=0},()=>{tap=1;feed(tl('Kodu elle seçip kopyala'));tap=0});return 1},imp(){try{const o=JSON.parse(atob($('code').value.trim()));if(!('C'in o))throw 0;P=norm(o);closeSheet();T={};H.hp=1;enter(P.at);H.hp=T.hp;feed(tl('Kayıt yüklendi'))}catch{feed(tl('Kod geçersiz'))}return 1},wipe(){modal(`<h2>${tl('Baştan başla?')}</h2><p>${tl('Bu cihazdaki bütün ilerleme silinir ve geri alınamaz.')}</p><button class="btn r" data-m="wipe">${tl('Sil ve başla')}</button><button class="btn g" data-m="x">${tl('Vazgeç')}</button>`);return 1}};
+$('g').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;audio();AC?.resume?.();
+ if(d.l){setLang(d.l,1);return}
+ if(d.p)openSheet(d.p);else if(d.t!==undefined){UI.tab=+d.t;render(1)}else if(b.id==='x')closeSheet();else if(b.id==='auto'){P.auto=P.auto?0:1;feed(tl(P.auto?'Oto savaş açık':'Oto savaş kapalı'))}else if(d.c!==undefined)cast(+d.c,1);
+ else if(d.a){tap=1;const keep=ACT[d.a](d.v);tap=0;if(!keep&&UI.p)render();UI.dirty=1;if(!hud.hidden)hudUp()}
+ else if(d.m){$('modal').hidden=true;if(d.m==='rev'){enter(G.i,1);H.hp=T.hp;H.qi=T.mq;H.inv=2}if(d.m==='wipe'){P=fresh();T={};closeSheet();enter(0);H.hp=T.hp}}
+ else if(b.id==='go')start()});
+$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
+/* joystick: starts anywhere on the empty canvas */
+C.addEventListener('pointerdown',e=>{if(!G.run||J.on)return;audio();AC?.resume?.();const r=C.getBoundingClientRect();J.on=1;J.id=e.pointerId;J.x=e.clientX-r.left;J.y=e.clientY-r.top;J.dx=J.dy=0;try{C.setPointerCapture(e.pointerId)}catch{}});
+C.addEventListener('pointermove',e=>{if(!J.on||e.pointerId!==J.id)return;const r=C.getBoundingClientRect(),m=46*Z;let x=e.clientX-r.left-J.x,y=e.clientY-r.top-J.y;const l=Math.hypot(x,y);if(l>m){J.x+=x/l*(l-m);J.y+=y/l*(l-m);x*=m/l;y*=m/l}J.dx=x/m;J.dy=y/m});
+for(const t of['pointerup','pointercancel','lostpointercapture'])C.addEventListener(t,e=>{if(e.pointerId===J.id){J.on=0;J.dx=J.dy=0}});
+C.addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA')return;const k=e.key.toLowerCase();keys[k]=1;if(k==='escape'&&$('modal').hidden)closeSheet();if(G.run&&!UI.p&&/^[1-6]$/.test(k))cast(k-1,1);if(k.startsWith('arrow')&&!UI.p)e.preventDefault()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
+
+/* ============ LANGUAGE SWITCH ============ */
+function titleUp(){$('tsub').textContent=tl('Canavarların ruhunu yut, âlemini yükselt, ölümsüzlüğe yürü.');$('go').textContent=tl(P?.kills?'Devam et':'Yola çık');$('tinfo').textContent=P?.kills?tl('{0}, {1}. kat',tl(REALM[P.C/9|0][0]),P.C%9+1):tl('Sürükleyerek yürü. Kılıç kendisi vurur.');$('tlang').innerHTML=lgBtns()}
+function setLang(l,keep){LG=l;if(keep)try{localStorage.setItem(KEY+'-lang',l)}catch{}
+ document.documentElement.lang=l;for(const[i,t]of[['c','Oyun alanı'],['seal','Âlem'],['gear','Ayarlar'],['x','Kapat']])$(i).setAttribute('aria-label',tl(t));
+ menuUp();E.sk._v=E.fxs._v=null;$('ban').hidden=true;titleUp();render();if(!hud.hidden)hudUp()}
+/* saved choice first; people who already have a Turkish save keep Turkish; otherwise the browser's language */
+function firstLang(){let l=null;try{l=localStorage.getItem(KEY+'-lang');if(!l&&localStorage.getItem(KEY))l='tr'}catch{}if(LANGS.some(x=>x[0]===l))return l;for(const n of navigator.languages||[navigator.language||'']){const c=n.slice(0,2).toLowerCase();if(LANGS.some(x=>x[0]===c))return c}return'en'}
+
+/* ============ BOOT ============ */
+let fast=false,W0=0,H0=0;
+function size(){const w=innerWidth,h=innerHeight,gw=Math.min(w,Math.round(h*.64)),g=$('g');g.style.width=gw+'px';DPR=Math.min(2,devicePixelRatio||1);C.width=gw*DPR;C.height=h*DPR;GW=gw;GHt=h;W0=w;H0=h;groundR=-1;zoom()}
+function zoom(){Z=GW/Math.max(360,Math.min(420,GW))*zm;VW=GW/Z;VH=GHt/Z}
+addEventListener('resize',size);
+function start(){const off=(Date.now()-P.t)/1e3;$('title').hidden=true;hud.hidden=false;G.run=1;enter(P.at,1);if(P.kills&&off>60){const s=Math.min(28800,off),v=medRate()*s/3;P.en+=v;modal(`<h2>${tl('Meditasyondan döndün')}</h2><p>${s>=3600?tl('{0} saat boyunca {1} Soul Energy biriktirdin.',(s/3600).toFixed(1).replace('.',dec()),fmt(v)):tl('{0} dakika boyunca {1} Soul Energy biriktirdin.',Math.round(s/60),fmt(v))}</p><button class="btn" data-m="x">${tl('Topla')}</button>`)}else banner(`${tl(RG[G.r].n)} ${G.r+1}-${sub(G.i)+1}`,objective());save()}
+let last=0,ht=0,sv=0,lv=0;
+function loop(n){const dt=Math.min(.05,(n-last)/1e3||0);last=n;if(innerWidth!==W0||innerHeight!==H0)size();
+ if(G.run&&(P.auto||!UI.p&&$('modal').hidden)){update(dt);G.cam.x+=(H.x-G.cam.x)*Math.min(1,dt*7);G.cam.y+=(H.y-G.cam.y)*Math.min(1,dt*7);music()}else if(!G.run){G.t+=dt;H.idle=1;for(const e of G.en)e.wk+=dt*1.5}
+ if(G.run&&zm>1){zm=Math.max(1,zm-dt*1.4);zoom()}
+ draw();if(G.run){ht-=dt;if(ht<=0||UI.dirty){ht=.1;UI.dirty=0;hudUp()}lv+=dt;if(lv>1){lv=0;live()}sv+=dt;if(sv>5){sv=0;save()}}requestAnimationFrame(loop)}
+function boot(d){setLang(d&&d.lang&&LANGS.some(l=>l[0]===d.lang)?d.lang:firstLang());P=d&&d.C!==undefined?norm(d):load()||fresh();const t=P.t;size();T={};H.hp=1;enter(P.at,1);H.hp=T.hp;P.t=t;const R=RG[G.r];G.en=[];H.y=G.Hh*.5;H.x=G.W/2;G.dc=G.dc.filter(d=>Math.abs(d.x-H.x)>150||Math.abs(d.y-H.y)>210);G.po=[];for(const[k,d,x,y]of[['b',R.bo,0,-46],['n',R.en[1],-84,-6],['n',R.en[0],-70,52],['n',R.en[2],84,30]])Object.assign(spawn(k,H.x+x,H.y+y,0,{d}),{fc:x>0?-1:1,ms:0,sh:0,born:-1});G.boss=null;G.cam.x=H.x;G.cam.y=H.y-10;titleUp();requestAnimationFrame(loop)}
+addEventListener('visibilitychange',()=>{if(document.hidden){if(G.run)save();AC?.suspend?.()}else AC?.resume?.()});addEventListener('pagehide',()=>{if(G.run)save()});
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({...(G.run?JSON.parse(JSON.stringify(P)):{}),lang:LG}));
+if(hot?.ready)hot.ready(boot);else boot(hot?.data);
+window.SC={missing,setLang,DICT,get P(){return P},get T(){return T},H,G,UI,ACT,enter,update,calc,cost,best,openSheet,closeSheet,startTrib,spawn,SK,trC,trMax,upCost,canUp,set fast(v){fast=v},render,hudUp};
+}
+</script>
+</body>
+</html>
